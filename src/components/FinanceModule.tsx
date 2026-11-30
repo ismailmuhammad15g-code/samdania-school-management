@@ -22,6 +22,7 @@ import {
 interface FinanceModuleProps {
   ledger: LedgerTransaction[];
   onAddTransaction: (tx: Omit<LedgerTransaction, 'id' | 'recordedBy'>) => void;
+  onEditTransaction: (tx: LedgerTransaction) => void;
   onDeleteTransaction: (id: string) => void;
   isFormOpen: boolean;
   setIsFormOpen: (open: boolean) => void;
@@ -31,6 +32,7 @@ interface FinanceModuleProps {
 export default function FinanceModule({
   ledger,
   onAddTransaction,
+  onEditTransaction,
   onDeleteTransaction,
   isFormOpen,
   setIsFormOpen,
@@ -42,6 +44,7 @@ export default function FinanceModule({
   const [fundFilter, setFundFilter] = useState<'All' | FundType>('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
   const [guardAction, setGuardAction] = useState<{ label: string; onConfirm: () => void } | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<LedgerTransaction | null>(null);
 
   const categories = getCategories();
   const incomeCategories = categories.filter(c => c.type === 'Income');
@@ -106,14 +109,26 @@ export default function FinanceModule({
       return;
     }
 
-    onAddTransaction({
-      date: formData.date,
-      type: formData.type,
-      fund: formData.fund,
-      category: formData.category,
-      amount: amt,
-      description: formData.description,
-    });
+    if (editingTransaction) {
+      onEditTransaction({
+        ...editingTransaction,
+        date: formData.date,
+        type: formData.type,
+        fund: formData.fund,
+        category: formData.category,
+        amount: amt,
+        description: formData.description,
+      });
+    } else {
+      onAddTransaction({
+        date: formData.date,
+        type: formData.type,
+        fund: formData.fund,
+        category: formData.category,
+        amount: amt,
+        description: formData.description,
+      });
+    }
 
     setFormData({
       date: new Date().toISOString().split('T')[0],
@@ -123,7 +138,21 @@ export default function FinanceModule({
       amount: '',
       description: '',
     });
+    setEditingTransaction(null);
     setIsFormOpen(false);
+  };
+
+  const openEditTransaction = (tx: LedgerTransaction) => {
+    setEditingTransaction(tx);
+    setFormData({
+      date: tx.date,
+      type: tx.type,
+      fund: tx.fund,
+      category: tx.category,
+      amount: tx.amount.toString(),
+      description: tx.description,
+    });
+    setIsFormOpen(true);
   };
 
   const handleAddCategory = () => {
@@ -153,6 +182,10 @@ export default function FinanceModule({
   const downloadPDFReport = () => {
     generateFinanceReportPDF(filteredTransactions, fundBalances);
   };
+
+  const isFeeCollectionTransaction = (tx: LedgerTransaction) =>
+    tx.description.startsWith('Fees collected:') ||
+    tx.description.startsWith('Hifz fees collected:');
 
   return (
     <div className="space-y-6">
@@ -270,15 +303,15 @@ export default function FinanceModule({
 
       {/* Add Transaction Modal */}
       {isFormOpen && !readOnly && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setIsFormOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => { setEditingTransaction(null); setIsFormOpen(false); }}>
           <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             
             <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
               <h3 className="text-base font-bold text-[#2c332d] flex items-center gap-2">
-                <Plus className="h-5 w-5 text-[#4a5d4e]" />
-                Add New Ledger Transaction <span className="font-bangla text-stone-500 font-normal">(নতুন লেনদেন)</span>
+                {editingTransaction ? <Edit3 className="h-5 w-5 text-[#4a5d4e]" /> : <Plus className="h-5 w-5 text-[#4a5d4e]" />}
+                {editingTransaction ? 'Edit Ledger Transaction' : 'Add New Ledger Transaction'} <span className="font-bangla text-stone-500 font-normal">{editingTransaction ? '(লেনদেন সম্পাদনা)' : '(নতুন লেনদেন)'}</span>
               </h3>
-              <button onClick={() => setIsFormOpen(false)} className="p-1 hover:bg-stone-100 rounded-lg cursor-pointer transition-all">
+              <button onClick={() => { setEditingTransaction(null); setIsFormOpen(false); }} className="p-1 hover:bg-stone-100 rounded-lg cursor-pointer transition-all">
                 <X className="h-5 w-5 text-stone-400" />
               </button>
             </div>
@@ -351,7 +384,7 @@ export default function FinanceModule({
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-stone-200">
-                <button type="button" onClick={() => setIsFormOpen(false)}
+                <button type="button" onClick={() => { setEditingTransaction(null); setIsFormOpen(false); }}
                   className="bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-sm font-medium px-5 py-2 rounded-lg transition-all cursor-pointer">
                   Cancel
                 </button>
@@ -543,12 +576,22 @@ export default function FinanceModule({
                     <td className="py-3 px-4 text-stone-500 font-medium whitespace-nowrap">{tx.recordedBy}</td>
                     <td className="py-3 px-4 text-center whitespace-nowrap">
                       {!readOnly && (
-                        <button onClick={() => setGuardAction({ label: `Delete ৳${tx.amount.toFixed(2)} transaction`, onConfirm: () => onDeleteTransaction(tx.id) })}
-                          className="text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded-full transition-all cursor-pointer"
-                          title="Delete Transaction"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center justify-center gap-1">
+                          {!isFeeCollectionTransaction(tx) && (
+                            <button onClick={() => openEditTransaction(tx)}
+                              className="text-blue-600 hover:text-blue-800 p-1 hover:bg-blue-50 rounded-full transition-all cursor-pointer"
+                              title="Edit Transaction"
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </button>
+                          )}
+                          <button onClick={() => setGuardAction({ label: `Delete ৳${tx.amount.toFixed(2)} transaction`, onConfirm: () => onDeleteTransaction(tx.id) })}
+                            className="text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded-full transition-all cursor-pointer"
+                            title="Delete Transaction"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       )}
                     </td>
                   </tr>

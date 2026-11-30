@@ -634,6 +634,10 @@ function SchoolApp() {
     setLedger(updatedLedger);
   };
 
+  const handleEditTransaction = async (editedTx: LedgerTransaction) => {
+    setLedger((current) => current.map((tx) => tx.id === editedTx.id ? editedTx : tx));
+  };
+
   // ----------------------------------------------------
   // MODULE ACTION: STUDENT DIRECTORY
   // ----------------------------------------------------
@@ -1813,6 +1817,7 @@ function SchoolApp() {
           <FinanceModule
             ledger={ledger}
             onAddTransaction={handleAddTransaction}
+            onEditTransaction={handleEditTransaction}
             onDeleteTransaction={handleDeleteTransaction}
             isFormOpen={isAddTxOpen}
             setIsFormOpen={setIsAddTxOpen}
