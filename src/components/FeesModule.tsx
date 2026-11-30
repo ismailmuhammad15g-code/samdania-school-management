@@ -269,6 +269,7 @@ export default function FeesModule({
     previousDue: '',
     currentMonthFee: '0',
     examFee: '0',
+    examName: '',
     transport: '0',
     electricity: '0',
     water: '0',
@@ -281,6 +282,7 @@ export default function FeesModule({
     previousDue: '',
     currentMonthFee: '0',
     examFee: '0',
+    examName: '',
     transport: '0',
     electricity: '0',
     water: '0',
@@ -344,6 +346,7 @@ export default function FeesModule({
       previousDue: student.previousDue > 0 ? student.previousDue.toString() : '',
       currentMonthFee: student.currentMonthFee.toString(),
       examFee: student.digitInputs?.examFee ?? student.examFee.toString(),
+      examName: '',
       transport: student.digitInputs?.transport ?? student.transport.toString(),
       electricity: student.digitInputs?.electricity ?? student.electricity.toString(),
       water: student.digitInputs?.water ?? student.water.toString(),
@@ -373,6 +376,7 @@ export default function FeesModule({
       previousDue: '',
       currentMonthFee: '0',
       examFee: '0',
+      examName: '',
       transport: '0',
       electricity: '0',
       water: '0',
@@ -399,6 +403,7 @@ export default function FeesModule({
       previousDue: student.previousDue > 0 ? student.previousDue.toString() : '',
       currentMonthFee: student.digitInputs?.currentMonthFee ?? (student.monthlyTuition ?? student.currentMonthFee).toString(),
       examFee: student.digitInputs?.examFee ?? student.examFee.toString(),
+      examName: '',
       transport: student.digitInputs?.transport ?? student.transport.toString(),
       electricity: student.digitInputs?.electricity ?? student.electricity.toString(),
       water: student.digitInputs?.water ?? student.water.toString(),
@@ -519,6 +524,7 @@ export default function FeesModule({
       previousDue: numVal(paymentFormData.previousDue),
       currentMonthFee: numVal(paymentFormData.currentMonthFee),
       examFee: numVal(paymentFormData.examFee),
+      examName: paymentFormData.examName,
       transport: numVal(paymentFormData.transport),
       electricity: numVal(paymentFormData.electricity),
       water: numVal(paymentFormData.water),
@@ -553,6 +559,7 @@ export default function FeesModule({
       previousDue: '0',
       currentMonthFee: '0',
       examFee: '0',
+      examName: '',
       transport: '0',
       electricity: '0',
       water: '0',
@@ -1072,13 +1079,30 @@ export default function FeesModule({
                   {/* Exam Fee */}
                   <div>
                     <label className="block text-[11px] font-bold text-stone-600 mb-1">Exam Fee (পরীক্ষার ফি)</label>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={paymentFormData.examFee}
-                      onChange={(e) => setPaymentFormData({ ...paymentFormData, examFee: e.target.value })}
-                      className="w-full bg-white text-xs border border-stone-200 rounded px-2 py-1.5 focus:outline-none focus:border-[#4a5d4e] font-mono font-bold"
-                    />
+                    <div className="flex gap-2">
+                      <select
+                        value={paymentFormData.examName}
+                        onChange={(e) => setPaymentFormData({ ...paymentFormData, examName: e.target.value })}
+                        aria-label="পরীক্ষার নাম"
+                        className="min-w-0 w-1/2 bg-white text-xs border border-stone-200 rounded px-2 py-1.5 focus:outline-none focus:border-[#4a5d4e]"
+                      >
+                        <option value="">পরীক্ষার নাম</option>
+                        <option value="১ম সাময়িক">১ম সাময়িক</option>
+                        <option value="২য় সাময়িক">২য় সাময়িক</option>
+                        <option value="বার্ষিক">বার্ষিক</option>
+                        <option value="অর্ধ বার্ষিক">অর্ধ বার্ষিক</option>
+                        <option value="মাসিক">মাসিক</option>
+                        <option value="মডেল টেস্ট">মডেল টেস্ট</option>
+                      </select>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={paymentFormData.examFee}
+                        onChange={(e) => setPaymentFormData({ ...paymentFormData, examFee: e.target.value })}
+                        aria-label="পরীক্ষার ফি"
+                        className="min-w-0 w-1/2 bg-white text-xs border border-stone-200 rounded px-2 py-1.5 focus:outline-none focus:border-[#4a5d4e] font-mono font-bold"
+                      />
+                    </div>
                   </div>
 
                   {/* Advance Paid */}

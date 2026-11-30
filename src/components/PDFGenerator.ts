@@ -52,6 +52,13 @@ const applyFeeReceiptFontSize = (root: HTMLElement): void => {
     #${root.id}.fee-receipt #office-copy-section .card * {
       font-size: 11pt !important;
     }
+    #${root.id}.fee-receipt .calc-split .calc-left,
+    #${root.id}.fee-receipt .calc-split .calc-left * {
+      font-size: 13px !important;
+    }
+    #${root.id}.fee-receipt .calc-split .calc-left h1 {
+      font-size: 16px !important;
+    }
   `;
   root.prepend(style);
 };
@@ -197,6 +204,13 @@ const printHtmlDirect = async (bodyHtml: string, opts: FastPrintOptions): Promis
   #print-stage .fee-receipt #office-copy-section .card * {
     font-size: 11pt !important;
   }
+  #print-stage .fee-receipt .calc-split .calc-left,
+  #print-stage .fee-receipt .calc-split .calc-left * {
+    font-size: 13px !important;
+  }
+  #print-stage .fee-receipt .calc-split .calc-left h1 {
+    font-size: 16px !important;
+  }
 </style>
 </head>
 <body>
@@ -331,9 +345,7 @@ export const generateFeeReceiptPDF = async (
   const bnMonth = BENGALI_MONTHS[payment.month] || payment.month;
   const digitInputs = { ...options.digitInputs, ...payment.digitInputs };
   const formatPaymentMoney = (amount: number, key: keyof FeeDigitInputs): string =>
-    options.school === 'hifz'
-      ? `৳ ${formatTakaBengali(amount)}`
-      : formatFeeMoney(amount, digitInputs[key] ?? digitInputs.amountPaid);
+    formatFeeMoney(amount, digitInputs[key] ?? digitInputs.amountPaid);
   
   const remaining = payment.totalPayable - payment.amountPaid;
   let remainingLabel: string;
@@ -371,7 +383,13 @@ export const generateFeeReceiptPDF = async (
   const tableRowsHtml = ([
     { num: '০১', label: 'পূর্ব বকেয়া', val: payment.previousDue, minus: false, key: 'previousDue' },
     { num: '০২', label: 'বর্তমান মাস', val: payment.currentMonthFee, minus: false, key: 'currentMonthFee' },
-    { num: '০৩', label: 'পরীক্ষার ফি', val: payment.examFee, minus: false, key: 'examFee' },
+    {
+      num: '০৩',
+      label: payment.examName ? `পরীক্ষার ফি (${payment.examName})` : 'পরীক্ষার ফি',
+      val: payment.examFee,
+      minus: false,
+      key: 'examFee',
+    },
     { num: '০৪', label: 'গাড়ি ভাড়া', val: payment.transport, minus: false, key: 'transport' },
     { num: '০৫', label: 'বিদ্যুৎ বিল', val: payment.electricity, minus: false, key: 'electricity' },
     { num: '০৬', label: 'পানি বিল', val: payment.water, minus: false, key: 'water' },
@@ -542,7 +560,7 @@ export const generateFeeReceiptPDF = async (
     }
     #invoice-root .calc-left h1 {
       font-family: 'SolaimanLipi', sans-serif;
-      font-size: 26px;
+      font-size: 16px;
       font-weight: 900;
       color: #1b3929;
       line-height: 1.15;

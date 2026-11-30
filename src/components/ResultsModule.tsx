@@ -72,7 +72,7 @@ export default function ResultsModule({
   const [viewingCombined, setViewingCombined] = useState<CombinedStudent | null>(null);
 
   // Result Entry Form State
-  const [entryExamType, setEntryExamType] = useState<'First Term' | 'Second Term' | 'Annual'>('First Term');
+  const [entryExamType, setEntryExamType] = useState<'First Term' | 'Second Term' | 'Annual' | 'Half Yearly' | 'Monthly' | 'Model Test'>('First Term');
   const [entryYear, setEntryYear] = useState(new Date().getFullYear());
   const [subjectMarks, setSubjectMarks] = useState<{ subjectName: string; marks: string; fullMark: string; highestMarks: string }[]>([]);
   const [remarks, setRemarks] = useState('');
@@ -313,6 +313,9 @@ export default function ResultsModule({
     if (selectedExamType === 'First Term') {
       return results.filter((r) => r.examType === 'First Term' && classOk(r) && searchOk(r));
     }
+    if (['Second Term', 'Annual', 'Half Yearly', 'Monthly', 'Model Test'].includes(selectedExamType)) {
+      return results.filter((r) => r.examType === selectedExamType && classOk(r) && searchOk(r));
+    }
 
     const terms = CUMULATIVE_TERMS[selectedExamType];
     if (!terms) return results.filter((r) => classOk(r) && searchOk(r));
@@ -452,6 +455,9 @@ export default function ResultsModule({
                   <option value="First Term">First Term (প্রথম সাময়িক)</option>
                   <option value="Second Term">Second Term (দ্বিতীয় সাময়িক)</option>
                   <option value="Annual">Annual Exam (বার্ষিক পরীক্ষা)</option>
+                  <option value="Half Yearly">Half Yearly (অর্ধ বার্ষিক)</option>
+                  <option value="Monthly">Monthly (মাসিক)</option>
+                  <option value="Model Test">Model Test (মডেল টেস্ট)</option>
                 </select>
               </div>
             </div>
@@ -803,6 +809,9 @@ export default function ResultsModule({
                   <option value="First Term">First Term (প্রথম সাময়িক)</option>
                   <option value="Second Term">Second Term (দ্বিতীয় সাময়িক)</option>
                   <option value="Annual">Annual Exam (বার্ষিক পরীক্ষা)</option>
+                  <option value="Half Yearly">Half Yearly (অর্ধ বার্ষিক)</option>
+                  <option value="Monthly">Monthly (মাসিক)</option>
+                  <option value="Model Test">Model Test (মডেল টেস্ট)</option>
                 </select>
               </div>
 
@@ -976,7 +985,7 @@ export default function ResultsModule({
                 Academic Progress Report (পরীক্ষার ফলাফল পত্র)
               </div>
               <p className="text-sm font-black text-[#2c332d] pt-1">
-                Exam Cycle (পরীক্ষা): {r.examType} ({r.examType === 'First Term' ? 'প্রথম সাময়িক' : r.examType === 'Second Term' ? 'দ্বিতীয় সাময়িক' : 'বার্ষিক পরীক্ষা'})
+                Exam Cycle (পরীক্ষা): {r.examType} ({r.examType === 'First Term' ? 'প্রথম সাময়িক' : r.examType === 'Second Term' ? 'দ্বিতীয় সাময়িক' : r.examType === 'Annual' ? 'বার্ষিক পরীক্ষা' : r.examType === 'Half Yearly' ? 'অর্ধ বার্ষিক' : r.examType === 'Monthly' ? 'মাসিক' : 'মডেল টেস্ট'})
               </p>
             </div>
 

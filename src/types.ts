@@ -75,6 +75,7 @@ export interface FeePayment {
   previousDue: number;
   currentMonthFee: number;
   examFee: number;
+  examName?: string;
   transport: number;
   electricity: number;
   water: number;
@@ -274,7 +275,7 @@ export interface StudentResult {
   studentId: string;
   studentName: string;
   class: string;
-  examType: 'First Term' | 'Second Term' | 'Annual'; // প্রথম সাময়িক, দ্বিতীয় সাময়িক, বার্ষিক পরীক্ষা
+  examType: 'First Term' | 'Second Term' | 'Annual' | 'Half Yearly' | 'Monthly' | 'Model Test';
   year: number;
   marks: SubjectMark[];
   grade: string;

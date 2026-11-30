@@ -72,6 +72,20 @@ body {
 .narrative-box { background: #f0f9ff; border-left: 4px solid #0284c7; padding: 1rem; margin: 1rem 0; border-radius: 0 8px 8px 0; font-size: .8rem; line-height: 1.7; }.narrative-box h3 { color: #0c4a6e; margin: 0 0 .5rem; }.narrative-success { color: #047857; }.narrative-danger { color: #dc2626; }.narrative-highlight { color: #1e3a8a; }
 .in-words-box { background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 6px; padding: .75rem 1rem; margin: 1rem 0; font-weight: 600; font-size: .8rem; }
 .report-table-section { margin-top: 1.25rem; }.report-table-section h3 { color: #1e3a8a; font-size: .85rem; margin-bottom: .5rem; }.report-table-scroll { overflow-x: auto; }.data-table { width: 100%; border-collapse: collapse; font-size: .75rem; }.data-table th, .data-table td { border: 1px solid #dbe2ea; padding: .45rem .5rem; text-align: left; }.data-table th { background: #eff6ff; color: #1e3a8a; }.data-table tfoot { background: #f8fafc; }.report-two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }.print-signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 3rem; page-break-inside: avoid; }.print-signatures div { text-align: center; border-top: 1px solid #334155; padding-top: .5rem; font-weight: 600; font-size: .8rem; }
+.report-output-container .narrative-box,
+.report-output-container .narrative-box *,
+.report-output-container .report-table-section,
+.report-output-container .report-table-section *,
+.report-output-container .in-words-box,
+.report-output-container .in-words-box *,
+#report-output-print-clone .narrative-box,
+#report-output-print-clone .narrative-box *,
+#report-output-print-clone .report-table-section,
+#report-output-print-clone .report-table-section *,
+#report-output-print-clone .in-words-box,
+#report-output-print-clone .in-words-box * {
+  font-size: 12px !important;
+}
 .result-report-signature-rule { width: 150px; max-width: 100%; margin: 0 auto 4px; border-top: 1px solid #78716c; }
 
 /* Keep the print sheet out of the screen layout; it is mounted directly under body. */
@@ -293,6 +307,16 @@ body {
   body.printing-report .data-table { font-size: 9.5pt !important; }
   body.printing-report .data-table th, body.printing-report .data-table td { padding: 2.5mm 2mm !important; }
   body.printing-report .print-signatures { margin-top: 12mm !important; page-break-inside: avoid !important; }
+  body.printing-report #report-output-print-clone .narrative-box,
+  body.printing-report #report-output-print-clone .narrative-box *,
+  body.printing-report #report-output-print-clone .report-table-section,
+  body.printing-report #report-output-print-clone .report-table-section *,
+  body.printing-report #report-output-print-clone .in-words-box,
+  body.printing-report #report-output-print-clone .in-words-box *,
+  body.printing-report #report-output-print-clone .data-table,
+  body.printing-report #report-output-print-clone .data-table * {
+    font-size: 12pt !important;
+  }
   .attendance-print-header { display: flex; align-items: center; gap: 6mm; border-bottom: 1px solid #d5d5d5; padding-bottom: 4mm; margin-bottom: 4mm; }
   .attendance-print-header img { width: 22mm; height: 22mm; object-fit: contain; flex: 0 0 22mm; }
   .attendance-print-institution { flex: 1; text-align: left; }
