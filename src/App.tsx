@@ -635,7 +635,16 @@ function SchoolApp() {
   };
 
   const handleEditTransaction = async (editedTx: LedgerTransaction) => {
-    setLedger((current) => current.map((tx) => tx.id === editedTx.id ? editedTx : tx));
+    setLedger((current) => {
+      const existingIndex = current.findIndex((tx) => tx.id === editedTx.id);
+      if (existingIndex < 0) {
+        return [editedTx, ...current.filter((tx) => tx.id !== editedTx.id)];
+      }
+
+      return current
+        .filter((tx, index) => tx.id !== editedTx.id || index === existingIndex)
+        .map((tx) => tx.id === editedTx.id ? editedTx : tx);
+    });
   };
 
   // ----------------------------------------------------

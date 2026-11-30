@@ -110,7 +110,7 @@ export default function FinanceModule({
     }
 
     if (editingTransaction) {
-      onEditTransaction({
+      const editedTransaction: LedgerTransaction = {
         ...editingTransaction,
         date: formData.date,
         type: formData.type,
@@ -118,7 +118,8 @@ export default function FinanceModule({
         category: formData.category,
         amount: amt,
         description: formData.description,
-      });
+      };
+      onEditTransaction(editedTransaction);
     } else {
       onAddTransaction({
         date: formData.date,
