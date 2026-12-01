@@ -374,7 +374,7 @@ export const generateFeeReceiptPDF = async (
   // Left column of Block 2 — the message shown next to the calculation grid
   const leftColumnHtml =
     remaining === 0
-      ? `<span style="font-size: 14px;">সম্পূর্ণ পরিশোধ করার জন্য আপনাকে</span>
+      ? `<span style="font-size: 16px;">সম্পূর্ণ পরিশোধ করার জন্য আপনাকে</span>
          <h1>ধন্যবাদ</h1>`
       : remaining > 0
         ? `<h1>আপনার বকেয়া: ${formatPaymentMoney(dueAmount, 'amountPaid')}</h1>`
@@ -414,10 +414,10 @@ export const generateFeeReceiptPDF = async (
       const num = ['০১', '০২', '০৩', '০৪', '০৫', '০৬', '০৭', '০৮'][i] ?? r.num;
       return `
       <tr>
-        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:14px;line-height:1.3;text-align:center;color:#3c3c3c;">${num}</td>
-        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:14px;line-height:1.3;color:#2f2f2f;vertical-align:middle;">${r.label}</td>
-        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:14px;line-height:1.3;text-align:center;vertical-align:middle;">${tick}</td>
-        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:14px;line-height:1.3;text-align:right;font-weight:700;color:${color};">${amount}</td>
+        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:16px;line-height:1.3;text-align:center;color:#3c3c3c;">${num}</td>
+        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:16px;line-height:1.3;color:#2f2f2f;vertical-align:middle;">${r.label}</td>
+        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:16px;line-height:1.3;text-align:center;vertical-align:middle;">${tick}</td>
+        <td style="border:1px solid #d7c7a9;padding:6px 10px;font-size:16px;line-height:1.3;text-align:right;font-weight:700;color:${color};">${amount}</td>
       </tr>`;
     })
     .join('') ||
@@ -542,6 +542,8 @@ export const generateFeeReceiptPDF = async (
     /* Outer black frame around the itemised table (inner borders untouched) */
     #invoice-root .fee-table-box { border: 2px solid #000; margin-top: 12px; background: #ffffff; }
     #invoice-root .fee-table-box table { margin-top: 0; }
+    #invoice-root .fee-table-box th,
+    #invoice-root .fee-table-box td { font-size: 16px; }
 
     /* Block 1 — empty spacer bar */
     #invoice-root .block-spacer { height: 24px; border: 1px solid #000; margin-top: -1px; background: #ffffff; }
@@ -560,7 +562,7 @@ export const generateFeeReceiptPDF = async (
     }
     #invoice-root .calc-left h1 {
       font-family: 'SolaimanLipi', sans-serif;
-      font-size: 16px;
+      font-size: 22px;
       font-weight: 900;
       color: #1b3929;
       line-height: 1.15;
@@ -568,7 +570,7 @@ export const generateFeeReceiptPDF = async (
     }
     #invoice-root .calc-right { width: 40%; }
     #invoice-root .calc-right table { width: 100%; border-collapse: collapse; margin: 0 -1px -1px 0; }
-    #invoice-root .calc-right td { border: 1px solid #000; padding: 6px 10px; font-size: 14px; vertical-align: middle; text-align: left; }
+    #invoice-root .calc-right td { border: 1px solid #000; padding: 6px 10px; font-size: 16px; vertical-align: middle; text-align: left; }
     #invoice-root .calc-right td.calc-label { font-weight: 700; color: #2f2f26; }
     #invoice-root .calc-right td.calc-value { font-weight: 700; color: #1f2f26; }
     #invoice-root .calc-right tr:first-child td { border-top: none; }
@@ -584,7 +586,7 @@ export const generateFeeReceiptPDF = async (
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      font-size: 14px;
+      font-size: 16px;
       color: #2f2f26;
       background: #ffffff;
     }
