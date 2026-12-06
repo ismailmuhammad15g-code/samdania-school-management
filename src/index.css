@@ -316,6 +316,11 @@ body {
   body.printing-report #report-output-print-clone .report-table-section *,
   body.printing-report #report-output-print-clone .in-words-box,
   body.printing-report #report-output-print-clone .in-words-box *,
+  body.printing-report #report-output-print-clone .report-title-badge,
+  body.printing-report #report-output-print-clone .print-signatures,
+  body.printing-report #report-output-print-clone .print-signatures *,
+  body.printing-report #report-output-print-clone .report-summary-grid ~ *,
+  body.printing-report #report-output-print-clone .report-summary-grid ~ * * ,
   body.printing-report #report-output-print-clone .data-table,
   body.printing-report #report-output-print-clone .data-table * {
     font-size: 12pt !important;
