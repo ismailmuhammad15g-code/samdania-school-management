@@ -1463,6 +1463,12 @@ export const generateClosingReportPDF = async (
     .cl-total-row td { background: #f5efe2; font-weight: 800; font-size: 13px; }
     .cl-breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .cl-footer { font-size: 11px; color: #6b6b6b; margin-top: auto; text-align: center; padding-top: 14px; }
+    @media print {
+      #closing-root .cl-print-body,
+      #closing-root .cl-print-body * {
+        font-size: 10pt !important;
+      }
+    }
   </style>
 
   <div id="closing-wrapper">
@@ -1478,6 +1484,7 @@ export const generateClosingReportPDF = async (
       </div>
     </div>
 
+    <div class="cl-print-body">
     <div style="margin-top: 16px;">
       <h1 class="cl-title">${data.title}</h1>
       <div class="cl-subtitle">${data.subtitle}</div>
@@ -1556,6 +1563,7 @@ export const generateClosingReportPDF = async (
     </div>
 
     <div class="cl-footer">Email: samdaniamadrasha@gmail.com &nbsp;•&nbsp; Generated: ${new Date().toLocaleString('en-US')}</div>
+    </div>
   </div>
 </div>
   `;
