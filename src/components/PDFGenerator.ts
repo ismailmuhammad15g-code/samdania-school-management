@@ -1454,6 +1454,12 @@ export const generateClosingReportPDF = async (
     body { background: #ffffff; }
     #closing-root { width: 816px; min-height: 1056px; margin: 0; padding: 0; box-sizing: border-box; background: #ffffff; overflow: hidden; }
     #closing-wrapper { width: 100%; padding: 18px; box-sizing: border-box; background: #ffffff; border: 1px solid #dcd1ba; border-radius: 12px; display: flex; flex-direction: column; }
+    ${options.print ? `
+    #closing-root .cl-print-body,
+    #closing-root .cl-print-body * {
+      font-size: 10pt !important;
+    }
+    ` : ''}
     .cl-title { font-size: 22px; margin: 0; color: #1b3929; font-weight: 800; text-align: center; }
     .cl-subtitle { font-size: 13px; margin-top: 4px; color: #5b5b5b; text-align: center; }
     .cl-section { font-size: 14px; margin: 14px 0 8px 0; color: #314234; font-weight: bold; }
