@@ -75,20 +75,6 @@ body {
 .report-two-column .data-table th:last-child,
 .report-two-column .data-table td:last-child,
 .data-table td.money-cell { text-align: right; white-space: nowrap; }
-.report-output-container .narrative-box,
-.report-output-container .narrative-box *,
-.report-output-container .report-table-section,
-.report-output-container .report-table-section *,
-.report-output-container .in-words-box,
-.report-output-container .in-words-box *,
-#report-output-print-clone .narrative-box,
-#report-output-print-clone .narrative-box *,
-#report-output-print-clone .report-table-section,
-#report-output-print-clone .report-table-section *,
-#report-output-print-clone .in-words-box,
-#report-output-print-clone .in-words-box * {
-  font-size: 12px !important;
-}
 .result-report-signature-rule { width: 150px; max-width: 100%; margin: 0 auto 4px; border-top: 1px solid #78716c; }
 
 /* Keep the print sheet out of the screen layout; it is mounted directly under body. */
@@ -310,19 +296,8 @@ body {
   body.printing-report .data-table { font-size: 9.5pt !important; }
   body.printing-report .data-table th, body.printing-report .data-table td { padding: 2.5mm 2mm !important; }
   body.printing-report .print-signatures { margin-top: 12mm !important; page-break-inside: avoid !important; }
-  body.printing-report #report-output-print-clone .narrative-box,
-  body.printing-report #report-output-print-clone .narrative-box *,
-  body.printing-report #report-output-print-clone .report-table-section,
-  body.printing-report #report-output-print-clone .report-table-section *,
-  body.printing-report #report-output-print-clone .in-words-box,
-  body.printing-report #report-output-print-clone .in-words-box *,
-  body.printing-report #report-output-print-clone .report-title-badge,
-  body.printing-report #report-output-print-clone .print-signatures,
-  body.printing-report #report-output-print-clone .print-signatures *,
-  body.printing-report #report-output-print-clone .report-summary-grid ~ *,
-  body.printing-report #report-output-print-clone .report-summary-grid ~ * * ,
-  body.printing-report #report-output-print-clone .data-table,
-  body.printing-report #report-output-print-clone .data-table * {
+  body.printing-report #report-output-print-clone .report-print-body,
+  body.printing-report #report-output-print-clone .report-print-body * {
     font-size: 12pt !important;
   }
   .attendance-print-header { display: flex; align-items: center; gap: 6mm; border-bottom: 1px solid #d5d5d5; padding-bottom: 4mm; margin-bottom: 4mm; }

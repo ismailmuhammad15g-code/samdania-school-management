@@ -168,8 +168,9 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
     <section id="report-output-container" className="report-output-container">
       {!generated ? <div className="report-empty-state">রিপোর্ট তৈরি করতে উপরের বোতামটি চাপুন।</div> : <>
         <header className="report-institute-header"><h1>সামদানিয়া তালিমুল ইসলাম মাদ্রাসা, গলাচিপা</h1><p>শ্রেণীভিত্তিক দৈনিক আয়-ব্যয় ও হিসাব শাখা</p><span>ঠিকানা: পীর বদরুল ইসলাম সামদানী কমপ্লেক্স, খানকায়ে ফুরফুরা শরীফ, ২ নং ওয়ার্ড, গলাচিপা, পটুয়াখালী | মোবাইল: 01792776433</span><strong>মাসিক/মেয়াদী পূর্ণাঙ্গ বর্ণনামূলক অডিট ও হিসাব প্রতিবেদন</strong><em>{range.title}</em></header>
-        <div className="report-title-badge">হিসাবের বর্ণনামূলক পর্যালোচনা</div>
-        {classFilter !== 'all' ? <ClassSpecificReport target={classFilter} rows={rows} payments={payments} range={range} periodTitle={range.title} /> : <>
+        <div className="report-print-body">
+          <div className="report-title-badge">হিসাবের বর্ণনামূলক পর্যালোচনা</div>
+          {classFilter !== 'all' ? <ClassSpecificReport target={classFilter} rows={rows} payments={payments} range={range} periodTitle={range.title} /> : <>
         <div className="report-summary-grid"><div className="report-stat income"><span>মোট আয়</span><strong>{money(totalIncome)}</strong></div><div className="report-stat expense"><span>মোট ব্যয়</span><strong>{money(totalExpense)}</strong></div><div className="report-stat balance"><span>নিট উদ্বৃত্ত</span><strong>{money(balance)}</strong></div></div>
         <div className="narrative-box"><h3>হিসাবের বর্ণনামূলক পর্যালোচনা</h3><p><strong>পরিপূর্ণ মাসিক/মেয়াদী হিসাব বিবরণী:</strong> পর্যালোচিত {range.title} মেয়াদে প্রতিষ্ঠানে ছাত্রছাত্রীদের বেতন, ফি ও বিবিধ খাত হতে সর্বমোট <b className="narrative-success">{money(totalIncome)}</b> আদায় হয়েছে। একই সময়কালে প্রাতিষ্ঠানিক প্রশাসনিক, স্টেশনারি ও পরিচালন ব্যয় হিসেবে মোট <b className="narrative-danger">{money(totalExpense)}</b> পরিশোধ করা হয়েছে। হিসাব সমাপনান্তে উক্ত সময়ের নিট উদ্বৃত্ত/স্থাবর ক্যাশ ব্যালেন্স নির্ধারিত হয়েছে <b className="narrative-highlight">{money(balance)}</b> (কথায়: <em>{words(balance)}</em>)।</p><p><strong>শ্রেণীভিত্তিক মোট আদায়:</strong> {classNarrative}</p></div>
         <ReportTable title="শ্রেণী/খাতভিত্তিক মোট আদায়" headers={['ক্র.নং', 'শ্রেণী/খাত', 'রসিদ সংখ্যা', 'মোট আদায়', 'শতাংশ']} rows={classBreakdown.map(([key, value], index) => [toBengaliDigits(index + 1), key, toBengaliDigits(value.count), money(value.amount), percent(value.amount)])} footer={['', 'মোট', toBengaliDigits(classPaymentCount), money(classPaymentAmount), classPaymentAmount ? '১০০%' : '০%']} />
@@ -184,7 +185,8 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
         ])} />
         <ReportTable title="বিস্তারিত ব্যয় লেনদেন" headers={['ক্র.নং', 'তারিখ', 'ব্যয়ের খাত', 'মন্তব্য/বিবরণ', 'টাকা']} rows={expenses.map((entry, index) => [toBengaliDigits(index + 1), dateBn(entry.date), entry.category, entry.description || '—', money(ledgerAmount(entry.amount))])} />
         <div className="print-signatures"><div>প্রস্তুতকারীর স্বাক্ষর</div><div>হিসাবরক্ষকের স্বাক্ষর</div><div>অধ্যক্ষের স্বাক্ষর</div></div>
-        </>}
+          </>}
+        </div>
       </>}
     </section>
   </div>;
