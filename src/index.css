@@ -120,13 +120,13 @@ body {
     line-height: 1.45 !important;
   }
   body.printing-report #report-output-print-clone .report-institute-header {
-    padding: 0 0 4mm !important;
-    margin: 0 0 4mm !important;
-    border-bottom: 1px solid #222 !important;
+    padding: 0 0 3mm !important;
+    margin: 0 0 3mm !important;
+    border-bottom: 1px solid #777 !important;
   }
   body.printing-report #report-output-print-clone .report-institute-header h1 {
     color: #222 !important;
-    font-size: 19pt !important;
+    font-size: 17pt !important;
     margin-bottom: 1mm !important;
   }
   body.printing-report #report-output-print-clone .report-institute-header p,
@@ -138,58 +138,51 @@ body {
   }
   body.printing-report #report-output-print-clone .report-institute-header strong {
     color: #222 !important;
-    font-size: 11pt !important;
+    font-size: 10pt !important;
     margin: 2mm 0 1mm !important;
   }
   body.printing-report #report-output-print-clone .report-title-badge {
-    display: block !important;
-    width: fit-content !important;
-    margin: 0 auto 4mm !important;
-    padding: 1.5mm 4mm !important;
-    background: #fff !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    color: #555 !important;
-    font-size: 10pt !important;
+    display: none !important;
   }
   body.printing-report #report-output-print-clone .report-summary-grid {
-    gap: 4mm !important;
-    margin: 3mm 0 4mm !important;
+    gap: 3mm !important;
+    margin: 2mm 0 3mm !important;
   }
   body.printing-report #report-output-print-clone .report-stat {
-    min-height: 22mm !important;
-    padding: 3mm !important;
-    border: 1px solid #bbb !important;
-    border-left: 1px solid #bbb !important;
+    min-height: 19mm !important;
+    padding: 2.5mm 3mm !important;
+    border: 1px solid #aab4c3 !important;
+    border-left: 2px solid #8da3c4 !important;
+    border-radius: 2mm !important;
     color: #222 !important;
     break-inside: avoid !important;
   }
   body.printing-report #report-output-print-clone .report-stat span { font-size: 9pt !important; }
-  body.printing-report #report-output-print-clone .report-stat strong { font-size: 14pt !important; }
+  body.printing-report #report-output-print-clone .report-stat strong { font-size: 13pt !important; }
   body.printing-report #report-output-print-clone .narrative-box {
-    margin: 4mm 0 !important;
-    padding: 3mm !important;
-    border: 1px solid #888 !important;
-    border-left: 1px solid #888 !important;
-    border-radius: 1mm !important;
-    background: #fff !important;
+    margin: 3mm 0 !important;
+    padding: 3mm 4mm !important;
+    border: 1px solid #8cb4df !important;
+    border-left: 3px solid #8cb4df !important;
+    border-radius: 2mm !important;
+    background: #f7fbff !important;
     color: #222 !important;
-    font-size: 9pt !important;
-    line-height: 1.5 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.55 !important;
     break-inside: avoid !important;
   }
   body.printing-report #report-output-print-clone .narrative-box h3 {
     color: #222 !important;
-    font-size: 11pt !important;
+    font-size: 10pt !important;
   }
   body.printing-report #report-output-print-clone .report-table-section {
-    margin: 4mm 0 !important;
+    margin: 3mm 0 !important;
     break-inside: auto !important;
   }
   body.printing-report #report-output-print-clone .report-table-section h3 {
-    color: #333 !important;
+    color: #1f3d6d !important;
     font-size: 10pt !important;
-    margin: 0 0 2mm !important;
+    margin: 0 0 1.5mm !important;
     break-after: avoid !important;
   }
   body.printing-report #report-output-print-clone .report-table-scroll {
@@ -198,7 +191,7 @@ body {
   body.printing-report #report-output-print-clone .data-table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 9pt !important;
+    font-size: 9.5pt !important;
   }
   body.printing-report #report-output-print-clone .data-table thead { display: table-header-group !important; }
   body.printing-report #report-output-print-clone .data-table tfoot { display: table-row-group !important; }
@@ -208,8 +201,8 @@ body {
   }
   body.printing-report #report-output-print-clone .data-table th,
   body.printing-report #report-output-print-clone .data-table td {
-    padding: 2mm !important;
-    border: 1px solid #222 !important;
+    padding: 1.5mm 2mm !important;
+    border: 1px solid #333 !important;
     background: #fff !important;
     color: #111 !important;
   }
@@ -280,25 +273,25 @@ body {
   }
   body.printing-result-report .no-print { display: none !important; }
   @page { size: A4 portrait; margin: 7mm; }
-  body.printing-report .report-institute-header { padding-bottom: 7mm; margin-bottom: 7mm; }
-  body.printing-report .report-institute-header h1 { font-size: 20pt; color: #164c2a; }
-  body.printing-report .report-institute-header p { font-size: 11pt; }
-  body.printing-report .report-institute-header span { font-size: 9pt; }
-  body.printing-report .report-institute-header strong { font-size: 12pt; margin-top: 4mm; }
-  body.printing-report .report-institute-header em { font-size: 10.5pt; }
-  body.printing-report .report-summary-grid { gap: 6mm; margin: 6mm 0; }
-  body.printing-report .report-stat { min-height: 25mm; padding: 5mm; }
-  body.printing-report .report-stat strong { font-size: 14pt; }
-  body.printing-report .narrative-box { font-size: 10.5pt; line-height: 1.8; padding: 5mm; margin: 6mm 0; }
-  body.printing-report .report-table-section { margin-top: 5mm; page-break-inside: auto; }
-  body.printing-report .report-table-section h3 { font-size: 12pt; margin-bottom: 3mm; }
-  body.printing-report .report-two-column { gap: 6mm; }
+  body.printing-report .report-institute-header { padding-bottom: 3mm; margin-bottom: 3mm; }
+  body.printing-report .report-institute-header h1 { font-size: 17pt; color: #222 !important; }
+  body.printing-report .report-institute-header p { font-size: 9.5pt; }
+  body.printing-report .report-institute-header span { font-size: 8.5pt; }
+  body.printing-report .report-institute-header strong { font-size: 10pt; margin-top: 1.5mm; }
+  body.printing-report .report-institute-header em { font-size: 9.5pt; }
+  body.printing-report .report-summary-grid { gap: 3mm; margin: 2mm 0 3mm; }
+  body.printing-report .report-stat { min-height: 19mm; padding: 2.5mm 3mm; }
+  body.printing-report .report-stat strong { font-size: 13pt; }
+  body.printing-report .narrative-box { font-size: 9.5pt; line-height: 1.55; padding: 3mm 4mm; margin: 3mm 0; }
+  body.printing-report .report-table-section { margin-top: 3mm; page-break-inside: auto; }
+  body.printing-report .report-table-section h3 { font-size: 10pt; margin-bottom: 1.5mm; }
+  body.printing-report .report-two-column { gap: 3mm; }
   body.printing-report .data-table { font-size: 9.5pt !important; }
-  body.printing-report .data-table th, body.printing-report .data-table td { padding: 2.5mm 2mm !important; }
-  body.printing-report .print-signatures { margin-top: 12mm !important; page-break-inside: avoid !important; }
+  body.printing-report .data-table th, body.printing-report .data-table td { padding: 1.5mm 2mm !important; }
+  body.printing-report .print-signatures { margin-top: 8mm !important; page-break-inside: avoid !important; }
   body.printing-report #report-output-print-clone .report-print-body,
   body.printing-report #report-output-print-clone .report-print-body * {
-    font-size: 12pt !important;
+    font-size: 10.5pt !important;
   }
   .attendance-print-header { display: flex; align-items: center; gap: 6mm; border-bottom: 1px solid #d5d5d5; padding-bottom: 4mm; margin-bottom: 4mm; }
   .attendance-print-header img { width: 22mm; height: 22mm; object-fit: contain; flex: 0 0 22mm; }
