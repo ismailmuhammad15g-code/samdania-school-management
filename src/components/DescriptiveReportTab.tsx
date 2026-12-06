@@ -110,8 +110,10 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
   const totalIncome = incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const totalExpense = expenses.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const balance = totalIncome - totalExpense;
-  const incomeSectors = Object.entries(incomes.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}));
-  const expenseSectors = Object.entries(expenses.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}));
+  const incomeSectors = Object.entries(incomes.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}))
+    .filter(([, amount]) => amount !== 0);
+  const expenseSectors = Object.entries(expenses.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}))
+    .filter(([, amount]) => amount !== 0);
   const classBreakdown = Object.entries(payments
     .filter((payment) => String(payment.date || '').slice(0, 10) >= range.start && String(payment.date || '').slice(0, 10) <= range.end)
     .reduce<Record<string, { count: number; amount: number }>>((out, payment) => {
@@ -123,7 +125,8 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
       out[key].count += 1;
       out[key].amount += payment.amountPaid;
       return out;
-    }, Object.fromEntries(REPORT_CLASSES.map((key) => [key, { count: 0, amount: 0 }]))));
+    }, Object.fromEntries(REPORT_CLASSES.map((key) => [key, { count: 0, amount: 0 }]))))
+    .filter(([, value]) => value.count > 0 && value.amount !== 0);
   const classNarrative = classBreakdown.map(([key, value]) => <><strong>{key}</strong> শ্রেণীতে মোট {toBengaliDigits(value.count)} টি রসিদ মারফত {money(value.amount)}; </>);
   const classPaymentCount = classBreakdown.reduce((sum, [, value]) => sum + value.count, 0);
   const classPaymentAmount = classBreakdown.reduce((sum, [, value]) => sum + value.amount, 0);
@@ -215,14 +218,14 @@ function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { t
         out[key].count += 1;
         out[key].amount += payment.amountPaid;
         return out;
-      }, {}))
+      }, {})).filter(([, value]) => value.count > 0 && value.amount !== 0)
     : Object.entries(incomes.reduce<Record<string, { count: number; amount: number }>>((out, entry) => {
         const key = entry.category || 'অন্যান্য';
         out[key] = out[key] || { count: 0, amount: 0 };
         out[key].count += 1;
         out[key].amount += ledgerAmount(entry.amount);
         return out;
-      }, {}));
+      }, {})).filter(([, value]) => value.count > 0 && value.amount !== 0);
   const receiptCount = selectedPayments.length || incomes.length;
   const average = receiptCount ? total / receiptCount : 0;
   return <>
