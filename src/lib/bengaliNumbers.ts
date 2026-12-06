@@ -36,7 +36,13 @@ const ONES: string[] = [
  * e.g., "500" -> "৫০০", "1234" -> "১২৩৪"
  */
 export function toBengaliDigits(num: number | string): string {
-  const str = typeof num === 'number' ? num.toFixed(0) : num;
+  if (typeof num === 'string') {
+    const normalized = num
+      .replace(/[০-৯]/g, d => Object.keys(BENGALI_DIGITS).find(key => BENGALI_DIGITS[key] === d) || d)
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
+    return normalized.replace(/\d/g, d => BENGALI_DIGITS[d] || d);
+  }
+  const str = num.toFixed(0);
   return str.replace(/\d/g, d => BENGALI_DIGITS[d] || d);
 }
 

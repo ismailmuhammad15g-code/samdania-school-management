@@ -25,6 +25,7 @@ import {
   TeacherResignationRequest
 } from './types';
 import { initDatabase, dbGet, dbSet, dbDelete, dbRefreshKey, dbExportAll, onDbChange } from './lib/localDb';
+import { parseNumberWithBengaliSupport } from './lib/digitUtils';
 import { DatabaseOfflineScreen, DatabaseStatusBanner, isDbUnavailable, useDbStatus } from './components/DatabaseStatus';
 import { pushNotification } from './lib/notifications';
 import { getSession, logoutAdmin, setAdminReadOnlyFlag, getAdminReadOnlyFlag, ensureAdminCredentials } from './lib/auth';
@@ -305,7 +306,11 @@ function SchoolApp() {
     }, 100);
     const storedStudentIdCounter = Number(dbGet('samdani_student_id_counter')) || 101;
     setStudentIdCounter(Math.max(storedStudentIdCounter, maxStudentNumber + 1));
-    setLedger(load('samdani_ledger', []));
+    setLedger(load<LedgerTransaction[]>('samdani_ledger', [], (v: any[]) => v.map((tx) => ({
+      ...tx,
+      type: String(tx.type || '').toLowerCase() === 'expense' ? 'Expense' : 'Income',
+      amount: parseNumberWithBengaliSupport(tx.amount),
+    }))));
     setPayments(savedPayments.map((p, i) => ({ ...p, invoiceNo: p.invoiceNo ?? (101 + i) })));
     setHifzStudents(load('samdani_hifz_students', []));
     setHifzPayments(load('samdani_hifz_payments', [], (v: any[]) =>
@@ -316,7 +321,11 @@ function SchoolApp() {
     const hifzMax = hifzLoaded.reduce((max, p) => Math.max(max, p.invoiceNo || 0), 100);
     const storedHifz = dbGet('samdani_hifz_invoice_counter');
     setHifzInvoiceCounter(storedHifz != null ? storedHifz : hifzMax + 1);
-    setHifzLedger(load('samdani_hifz_ledger', []));
+    setHifzLedger(load<LedgerTransaction[]>('samdani_hifz_ledger', [], (v: any[]) => v.map((tx) => ({
+      ...tx,
+      type: String(tx.type || '').toLowerCase() === 'expense' ? 'Expense' : 'Income',
+      amount: parseNumberWithBengaliSupport(tx.amount),
+    }))));
     setTeachersStaff(load('samdani_teachers_staff', []));
     setSalaryPayments(load('samdani_salary_payments', []));
     setStudentResults(load('samdani_student_results', []));

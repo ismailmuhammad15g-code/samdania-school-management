@@ -1,5 +1,6 @@
 // Shared ledger reporting helpers (used by the Closing and Hifz Finance modules).
 import type { LedgerTransaction } from '../types';
+import { parseNumberWithBengaliSupport } from './digitUtils';
 
 export interface PeriodStat {
   key: string;
@@ -33,12 +34,14 @@ export const groupByPeriod = (
   ledger.forEach((t) => {
     const d = new Date(t.date);
     if (isNaN(d.getTime())) return;
+    const amount = parseNumberWithBengaliSupport(t.amount);
+    if (!Number.isFinite(amount)) return;
     const key = mode === 'month'
       ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       : `${d.getFullYear()}`;
     const cur = map.get(key) || { income: 0, expense: 0 };
-    if (t.type === 'Income') cur.income += t.amount;
-    else cur.expense += t.amount;
+    if (String(t.type).toLowerCase() === 'income') cur.income += amount;
+    else if (String(t.type).toLowerCase() === 'expense') cur.expense += amount;
     map.set(key, cur);
   });
 
@@ -56,8 +59,10 @@ export const groupByPeriod = (
 export const categoryBreakdown = (ledger: LedgerTransaction[], type: 'Income' | 'Expense') => {
   const map = new Map<string, number>();
   ledger.forEach((t) => {
-    if (t.type !== type) return;
-    map.set(t.category, (map.get(t.category) || 0) + t.amount);
+    if (String(t.type).toLowerCase() !== type.toLowerCase()) return;
+    const amount = parseNumberWithBengaliSupport(t.amount);
+    if (!Number.isFinite(amount)) return;
+    map.set(t.category, (map.get(t.category) || 0) + amount);
   });
   return [...map.entries()]
     .map(([category, amount]) => ({ category, amount }))

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FileText, Printer, RefreshCw } from 'lucide-react';
 import { FeePayment, LedgerTransaction } from '../types';
 import { numberToBengaliWords, toBengaliDigits } from '../lib/bengaliNumbers';
+import { parseNumberWithBengaliSupport } from '../lib/digitUtils';
 
 interface Props { ledger: LedgerTransaction[]; payments: FeePayment[]; }
 type ReportType = 'daily' | 'monthly' | 'custom';
@@ -14,7 +15,11 @@ const monthNow = () => new Date().toISOString().slice(0, 7);
 const monthEnd = (month: string) => new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).toISOString().slice(0, 10);
 const dateBn = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric' });
 const dayBn = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString('bn-BD', { weekday: 'long' });
-const money = (value: number) => `৳ ${toBengaliDigits(Math.round(value))}`;
+const ledgerAmount = (value: unknown) => {
+  const amount = parseNumberWithBengaliSupport(value);
+  return Number.isFinite(amount) ? amount : 0;
+};
+const money = (value: number) => `৳ ${toBengaliDigits(Math.round(ledgerAmount(value)))}`;
 const words = (value: number) => `${numberToBengaliWords(Math.round(value))} মাত্র`;
 
 const normalizeClassName = (value: string): string => {
@@ -67,7 +72,7 @@ const getLedgerReceiptNo = (
   const studentName = getLedgerStudentName(entry);
   const matches = payments.filter((payment) =>
     payment.date === entry.date
-    && payment.amountPaid === entry.amount
+    && ledgerAmount(payment.amountPaid) === ledgerAmount(entry.amount)
     && (!studentName || payment.studentName === studentName)
   );
   if (matches.length === 1) return String(matches[0].invoiceNo);
@@ -100,13 +105,13 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
       || (CLASS_OPTIONS.includes(classFilter) ? getIncomeClass(entry) === classFilter : entry.category === classFilter || entry.fund === classFilter);
     return inRange && matchesFilter;
   }), [ledger, range, classFilter]);
-  const incomes = rows.filter((entry) => entry.type === 'Income');
-  const expenses = rows.filter((entry) => entry.type === 'Expense');
-  const totalIncome = incomes.reduce((sum, entry) => sum + entry.amount, 0);
-  const totalExpense = expenses.reduce((sum, entry) => sum + entry.amount, 0);
+  const incomes = rows.filter((entry) => String(entry.type).toLowerCase() === 'income');
+  const expenses = rows.filter((entry) => String(entry.type).toLowerCase() === 'expense');
+  const totalIncome = incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
+  const totalExpense = expenses.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const balance = totalIncome - totalExpense;
-  const incomeSectors = Object.entries(incomes.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + entry.amount; return out; }, {}));
-  const expenseSectors = Object.entries(expenses.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + entry.amount; return out; }, {}));
+  const incomeSectors = Object.entries(incomes.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}));
+  const expenseSectors = Object.entries(expenses.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}));
   const classBreakdown = Object.entries(payments
     .filter((payment) => String(payment.date || '').slice(0, 10) >= range.start && String(payment.date || '').slice(0, 10) <= range.end)
     .reduce<Record<string, { count: number; amount: number }>>((out, payment) => {
@@ -175,9 +180,9 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
           entry.className ? normalizeClassName(entry.className) : entry.fund,
           entry.description || '—',
           entry.category,
-          money(entry.amount),
+          money(ledgerAmount(entry.amount)),
         ])} />
-        <ReportTable title="বিস্তারিত ব্যয় লেনদেন" headers={['ক্র.নং', 'তারিখ', 'ব্যয়ের খাত', 'মন্তব্য/বিবরণ', 'টাকা']} rows={expenses.map((entry, index) => [toBengaliDigits(index + 1), dateBn(entry.date), entry.category, entry.description || '—', money(entry.amount)])} />
+        <ReportTable title="বিস্তারিত ব্যয় লেনদেন" headers={['ক্র.নং', 'তারিখ', 'ব্যয়ের খাত', 'মন্তব্য/বিবরণ', 'টাকা']} rows={expenses.map((entry, index) => [toBengaliDigits(index + 1), dateBn(entry.date), entry.category, entry.description || '—', money(ledgerAmount(entry.amount))])} />
         <div className="print-signatures"><div>প্রস্তুতকারীর স্বাক্ষর</div><div>হিসাবরক্ষকের স্বাক্ষর</div><div>অধ্যক্ষের স্বাক্ষর</div></div>
         </>}
       </>}
@@ -193,14 +198,14 @@ function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { t
         && normalizeClassName(payment.class) === normalizeClassName(target)
       )
     : [];
-  const incomes = rows.filter((entry) => entry.type === 'Income' && (
+  const incomes = rows.filter((entry) => String(entry.type).toLowerCase() === 'income' && (
     CLASS_OPTIONS.includes(target)
       ? false
       : entry.category === target || entry.fund === target
   ));
   const total = selectedPayments.length
     ? selectedPayments.reduce((sum, payment) => sum + payment.amountPaid, 0)
-    : incomes.reduce((sum, entry) => sum + entry.amount, 0);
+    : incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const sectors = selectedPayments.length
     ? Object.entries(selectedPayments.reduce<Record<string, { count: number; amount: number }>>((out, payment) => {
         const key = 'শিক্ষার্থী বেতন ও ফি';
@@ -213,7 +218,7 @@ function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { t
         const key = entry.category || 'অন্যান্য';
         out[key] = out[key] || { count: 0, amount: 0 };
         out[key].count += 1;
-        out[key].amount += entry.amount;
+        out[key].amount += ledgerAmount(entry.amount);
         return out;
       }, {}));
   const receiptCount = selectedPayments.length || incomes.length;
@@ -225,7 +230,7 @@ function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { t
     <ReportTable title={`${target}-এর বিস্তারিত আদায় ও রসিদ খতিয়ান`} headers={['ক্র.নং', 'রসিদ/মেমো', 'রোল', 'নাম/বিবরণ', 'খাত', 'তারিখ', 'টাকা', 'মন্তব্য']} rows={
       selectedPayments.length
         ? selectedPayments.map((payment, index) => [toBengaliDigits(index + 1), String(payment.invoiceNo), '—', payment.studentName, 'শিক্ষার্থী বেতন ও ফি', dateBn(payment.date), money(payment.amountPaid), payment.month])
-        : incomes.map((entry, index) => [toBengaliDigits(index + 1), entry.id, '—', entry.description || '—', entry.category, dateBn(entry.date), money(entry.amount), entry.description || '—'])
+        : incomes.map((entry, index) => [toBengaliDigits(index + 1), entry.id, '—', entry.description || '—', entry.category, dateBn(entry.date), money(ledgerAmount(entry.amount)), entry.description || '—'])
     } />
     <div className="in-words-box"><strong>মোট আদায়কৃত টাকা কথায়:</strong> {words(total)}</div>
     <div className="print-signatures"><div>প্রস্তুতকারীর স্বাক্ষর</div><div>হিসাবরক্ষকের স্বাক্ষর</div><div>অধ্যক্ষের স্বাক্ষর</div></div>
@@ -233,5 +238,5 @@ function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { t
 }
 
 function ReportTable({ title, headers, rows, footer }: { title: string; headers: string[]; rows: string[][]; footer?: string[] }) {
-  return <section className="report-table-section"><h3>{title}</h3>{rows.length === 0 ? <p className="report-no-data">কোনো রেকর্ড নেই</p> : <div className="report-table-scroll"><table className="data-table"><thead><tr>{headers.map((header) => <th key={header}>{header}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${title}-${index}`}>{row.map((cell, cellIndex) => <td key={`${index}-${cellIndex}`}>{cell}</td>)}</tr>)}</tbody>{footer && <tfoot><tr>{footer.map((cell, index) => <td key={`footer-${index}`}><strong>{cell}</strong></td>)}</tr></tfoot>}</table></div>}</section>;
+  return <section className="report-table-section"><h3>{title}</h3>{rows.length === 0 ? <p className="report-no-data">কোনো রেকর্ড নেই</p> : <div className="report-table-scroll"><table className="data-table"><thead><tr>{headers.map((header) => <th key={header} className={header === 'টাকা' || header === 'মোট আদায়' ? 'money-cell' : undefined}>{header}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${title}-${index}`}>{row.map((cell, cellIndex) => <td key={`${index}-${cellIndex}`} className={headers[cellIndex] === 'টাকা' || headers[cellIndex] === 'মোট আদায়' ? 'money-cell' : undefined}>{cell}</td>)}</tr>)}</tbody>{footer && <tfoot><tr>{footer.map((cell, index) => <td key={`footer-${index}`} className={headers[index] === 'টাকা' || headers[index] === 'মোট আদায়' ? 'money-cell' : undefined}><strong>{cell}</strong></td>)}</tr></tfoot>}</table></div>}</section>;
 }
