@@ -105,64 +105,30 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
       || (CLASS_OPTIONS.includes(classFilter) ? getIncomeClass(entry) === classFilter : entry.category === classFilter || entry.fund === classFilter);
     return inRange && matchesFilter;
   }), [ledger, range, classFilter]);
-  const rangePayments = payments.filter((payment) =>
-    String(payment.date || '').slice(0, 10) >= range.start
-    && String(payment.date || '').slice(0, 10) <= range.end
-  );
   const incomes = rows.filter((entry) => String(entry.type).toLowerCase() === 'income');
   const expenses = rows.filter((entry) => String(entry.type).toLowerCase() === 'expense');
-  const feePaymentIncome = rangePayments.reduce((sum, payment) => sum + ledgerAmount(payment.amountPaid), 0);
-  const feeLedgerIncome = incomes
-    .filter((entry) => entry.category === 'Monthly Tuition')
-    .reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
-  const totalLedgerIncome = incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
-  const totalIncome = classFilter === 'all'
-    ? totalLedgerIncome - feeLedgerIncome + feePaymentIncome
-    : totalLedgerIncome;
+  const totalIncome = incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const totalExpense = expenses.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
   const balance = totalIncome - totalExpense;
-  const incomeSectors = Object.entries(incomes
-    .filter((entry) => classFilter === 'all' || entry.category !== 'Monthly Tuition')
-    .reduce<Record<string, number>>((out, entry) => {
-      if (entry.category !== 'Monthly Tuition') {
-        out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount);
-      }
+  const incomeSectors = Object.entries(incomes.reduce<Record<string, number>>((out, entry) => {
+      out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount);
       return out;
     }, {}))
-    .concat(classFilter === 'all' && feePaymentIncome !== 0
-      ? [['Monthly Tuition', feePaymentIncome] as [string, number]]
-      : [])
     .filter(([, amount]) => amount !== 0);
   const expenseSectors = Object.entries(expenses.reduce<Record<string, number>>((out, entry) => { out[entry.category] = (out[entry.category] || 0) + ledgerAmount(entry.amount); return out; }, {}))
     .filter(([, amount]) => amount !== 0);
-  const classBreakdown = Object.entries(rangePayments
-    .reduce<Record<string, { count: number; amount: number }>>((out, payment) => {
-      const normalized = normalizeClassName(payment.class);
+  const classBreakdown = Object.entries(incomes
+    .reduce<Record<string, { count: number; amount: number }>>((out, entry) => {
+      const normalized = normalizeClassName(entry.className || entry.fund || '');
       const key = CLASS_OPTIONS.find((item) => normalizeClassName(item) === normalized)
-        || normalizeClassName(payment.class)
+        || entry.fund
         || 'অন্যান্য';
       out[key] = out[key] || { count: 0, amount: 0 };
       out[key].count += 1;
-      out[key].amount += payment.amountPaid;
+      out[key].amount += ledgerAmount(entry.amount);
       return out;
     }, Object.fromEntries(REPORT_CLASSES.map((key) => [key, { count: 0, amount: 0 }]))))
     .filter(([, value]) => value.count > 0 && value.amount !== 0);
-  const reconciledIncomeDetails: LedgerTransaction[] = classFilter === 'all'
-    ? [
-        ...incomes.filter((entry) => entry.category !== 'Monthly Tuition'),
-        ...rangePayments.map((payment): LedgerTransaction => ({
-          id: `REC-${payment.invoiceNo}`,
-          date: payment.date,
-          type: 'Income',
-          fund: 'General',
-          category: 'Monthly Tuition',
-          amount: ledgerAmount(payment.amountPaid),
-          description: `Fees collected: ${payment.studentName} (${payment.class} - ${payment.month})`,
-          recordedBy: payment.recordedBy,
-          className: payment.class,
-        })),
-      ].sort((a, b) => b.date.localeCompare(a.date))
-    : incomes;
   const classNarrative = classBreakdown.map(([key, value]) => <><strong>{key}</strong> শ্রেণীতে মোট {toBengaliDigits(value.count)} টি রসিদ মারফত {money(value.amount)}; </>);
   const classPaymentCount = classBreakdown.reduce((sum, [, value]) => sum + value.count, 0);
   const classPaymentAmount = classBreakdown.reduce((sum, [, value]) => sum + value.amount, 0);
@@ -214,7 +180,7 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
         <div className="narrative-box"><h3>হিসাবের বর্ণনামূলক পর্যালোচনা</h3><p><strong>পরিপূর্ণ মাসিক/মেয়াদী হিসাব বিবরণী:</strong> পর্যালোচিত {range.title} মেয়াদে প্রতিষ্ঠানে ছাত্রছাত্রীদের বেতন, ফি ও বিবিধ খাত হতে সর্বমোট <b className="narrative-success">{money(totalIncome)}</b> আদায় হয়েছে। একই সময়কালে প্রাতিষ্ঠানিক প্রশাসনিক, স্টেশনারি ও পরিচালন ব্যয় হিসেবে মোট <b className="narrative-danger">{money(totalExpense)}</b> পরিশোধ করা হয়েছে। হিসাব সমাপনান্তে উক্ত সময়ের নিট উদ্বৃত্ত/স্থাবর ক্যাশ ব্যালেন্স নির্ধারিত হয়েছে <b className="narrative-highlight">{money(balance)}</b> (কথায়: <em>{words(balance)}</em>)।</p><p><strong>শ্রেণীভিত্তিক মোট আদায়:</strong> {classNarrative}</p></div>
         <ReportTable title="শ্রেণী/খাতভিত্তিক মোট আদায়" headers={['ক্র.নং', 'শ্রেণী/খাত', 'রসিদ সংখ্যা', 'মোট আদায়', 'শতাংশ']} rows={classBreakdown.map(([key, value], index) => [toBengaliDigits(index + 1), key, toBengaliDigits(value.count), money(value.amount), percent(value.amount)])} footer={['', 'মোট', toBengaliDigits(classPaymentCount), money(classPaymentAmount), classPaymentAmount ? '১০০%' : '০%']} />
         <div className="report-two-column"><ReportTable title="আয়ের খাত" headers={['খাত', 'টাকা']} rows={incomeSectors.map(([key, value]) => [key, money(value)])} /><ReportTable title="ব্যয়ের খাত" headers={['খাত', 'টাকা']} rows={expenseSectors.map(([key, value]) => [key, money(value)])} /></div>
-        <ReportTable title="বিস্তারিত আয় লেনদেন" headers={['রসিদ নং', 'তারিখ', 'শ্রেণি/তহবিল', 'বিবরণ', 'খাত', 'টাকা']} rows={reconciledIncomeDetails.map((entry) => [
+        <ReportTable title="বিস্তারিত আয় লেনদেন" headers={['রসিদ নং', 'তারিখ', 'শ্রেণি/তহবিল', 'বিবরণ', 'খাত', 'টাকা']} rows={incomes.map((entry) => [
           getLedgerReceiptNo(entry, payments),
           dateBn(entry.date),
           entry.className ? normalizeClassName(entry.className) : entry.fund,
@@ -232,47 +198,26 @@ export default function DescriptiveReportTab({ ledger, payments }: Props) {
 }
 
 function ClassSpecificReport({ target, rows, payments, range, periodTitle }: { target: string; rows: LedgerTransaction[]; payments: FeePayment[]; range: { start: string; end: string }; periodTitle: string }) {
-  const selectedPayments = CLASS_OPTIONS.includes(target)
-    ? payments.filter((payment) =>
-        payment.date >= range.start
-        && payment.date <= range.end
-        && normalizeClassName(payment.class) === normalizeClassName(target)
-      )
-    : [];
   const incomes = rows.filter((entry) => String(entry.type).toLowerCase() === 'income' && (
     CLASS_OPTIONS.includes(target)
-      ? false
+      ? entry.className !== undefined && normalizeClassName(entry.className) === normalizeClassName(target)
       : entry.category === target || entry.fund === target
   ));
-  const total = selectedPayments.length
-    ? selectedPayments.reduce((sum, payment) => sum + payment.amountPaid, 0)
-    : incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
-  const sectors = selectedPayments.length
-    ? Object.entries(selectedPayments.reduce<Record<string, { count: number; amount: number }>>((out, payment) => {
-        const key = 'শিক্ষার্থী বেতন ও ফি';
-        out[key] = out[key] || { count: 0, amount: 0 };
-        out[key].count += 1;
-        out[key].amount += payment.amountPaid;
-        return out;
-      }, {})).filter(([, value]) => value.count > 0 && value.amount !== 0)
-    : Object.entries(incomes.reduce<Record<string, { count: number; amount: number }>>((out, entry) => {
+  const total = incomes.reduce((sum, entry) => sum + ledgerAmount(entry.amount), 0);
+  const sectors = Object.entries(incomes.reduce<Record<string, { count: number; amount: number }>>((out, entry) => {
         const key = entry.category || 'অন্যান্য';
         out[key] = out[key] || { count: 0, amount: 0 };
         out[key].count += 1;
         out[key].amount += ledgerAmount(entry.amount);
         return out;
       }, {})).filter(([, value]) => value.count > 0 && value.amount !== 0);
-  const receiptCount = selectedPayments.length || incomes.length;
+  const receiptCount = incomes.length;
   const average = receiptCount ? total / receiptCount : 0;
   return <>
     <div className="report-summary-grid"><div className="report-stat income"><span>{target}-এর সর্বমোট আদায়</span><strong>{money(total)}</strong></div><div className="report-stat balance"><span>রসিদ/এন্ট্রি সংখ্যা</span><strong>{toBengaliDigits(receiptCount)}</strong></div><div className="report-stat month-income"><span>গড় জমা</span><strong>{money(average)}</strong></div></div>
     <div className="narrative-box"><h3>{target}-এর প্রাতিষ্ঠানিক পর্যালোচনা</h3><p>পর্যালোচিত {periodTitle} সময়ে <strong>{target}</strong> খাতে মোট <b className="narrative-success">{money(total)}</b> আদায় হয়েছে। টাকা কথায়: <b className="narrative-highlight">{words(total)}</b>। মোট রসিদ সংখ্যা {toBengaliDigits(receiptCount)} টি।</p></div>
     <ReportTable title={`${target}-এর খাতভিত্তিক আদায়`} headers={['ক্র.নং', 'আদায়ের খাত', 'রসিদ সংখ্যা', 'মোট আদায়', 'শতাংশ']} rows={sectors.map(([key, value], index) => [toBengaliDigits(index + 1), key, toBengaliDigits(value.count), money(value.amount), total ? `${toBengaliDigits(((value.amount / total) * 100).toFixed(1))}%` : '০%'])} footer={['', 'মোট', toBengaliDigits(receiptCount), money(total), total ? '১০০%' : '০%']} />
-    <ReportTable title={`${target}-এর বিস্তারিত আদায় ও রসিদ খতিয়ান`} headers={['ক্র.নং', 'রসিদ/মেমো', 'রোল', 'নাম/বিবরণ', 'খাত', 'তারিখ', 'টাকা', 'মন্তব্য']} rows={
-      selectedPayments.length
-        ? selectedPayments.map((payment, index) => [toBengaliDigits(index + 1), String(payment.invoiceNo), '—', payment.studentName, 'শিক্ষার্থী বেতন ও ফি', dateBn(payment.date), money(payment.amountPaid), payment.month])
-        : incomes.map((entry, index) => [toBengaliDigits(index + 1), entry.id, '—', entry.description || '—', entry.category, dateBn(entry.date), money(ledgerAmount(entry.amount)), entry.description || '—'])
-    } />
+    <ReportTable title={`${target}-এর বিস্তারিত আদায় ও রসিদ খতিয়ান`} headers={['ক্র.নং', 'রসিদ/মেমো', 'রোল', 'নাম/বিবরণ', 'খাত', 'তারিখ', 'টাকা', 'মন্তব্য']} rows={incomes.map((entry, index) => [toBengaliDigits(index + 1), entry.id, '—', entry.description || '—', entry.category, dateBn(entry.date), money(ledgerAmount(entry.amount)), entry.description || '—'])} />
     <div className="in-words-box"><strong>মোট আদায়কৃত টাকা কথায়:</strong> {words(total)}</div>
     <div className="print-signatures"><div>প্রস্তুতকারীর স্বাক্ষর</div><div>হিসাবরক্ষকের স্বাক্ষর</div><div>অধ্যক্ষের স্বাক্ষর</div></div>
   </>;
