@@ -95,6 +95,7 @@ interface FeesModuleProps {
   onClearPendingEdit?: () => void;
   studentAttendanceRecords: StudentAttendanceRecord[];
   onDeletePayment?: (id: string) => void;
+  onEditPayment?: (payment: FeePayment) => void;
   readOnly?: boolean;
 }
 
@@ -115,6 +116,7 @@ export default function FeesModule({
   onClearPendingEdit,
   studentAttendanceRecords,
   onDeletePayment,
+  onEditPayment,
   readOnly
 }: FeesModuleProps) {
   
@@ -250,6 +252,8 @@ export default function FeesModule({
 
   // Payment Form State (Exact breakdown required!)
   const [guardAction, setGuardAction] = useState<{ label: string; onConfirm: () => void } | null>(null);
+  const [showReceiptEditControls, setShowReceiptEditControls] = useState(false);
+  const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [isStudentFormOpen, setIsStudentFormOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
@@ -340,6 +344,7 @@ export default function FeesModule({
   // Open Collect fee form pre-populated for a specific student
   const handleInitiatePayment = (student: Student) => {
     setSelectedStudent(student);
+    setEditingPaymentId(null);
     setPaymentFormData({
       date: new Date().toISOString().split('T')[0],
       month: MONTHS[new Date().getMonth()],
@@ -356,6 +361,35 @@ export default function FeesModule({
       nextMonthAdvanceMonth: getNextMonth(MONTHS[new Date().getMonth()]),
       receivedBy: '', // must be selected by user
       amountPaid: '', // default empty to fill
+    });
+    setActiveSubTab('collect');
+    setIsCollectOpen(true);
+  };
+
+  const handleEditReceipt = (payment: FeePayment) => {
+    const student = students.find((item) => item.id === payment.studentId);
+    if (!student) {
+      alert('এই রসিদের শিক্ষার্থী পাওয়া যায়নি।');
+      return;
+    }
+    setEditingPaymentId(payment.id);
+    setSelectedStudent(student);
+    setPaymentFormData({
+      date: payment.date,
+      month: payment.month,
+      previousDue: String(payment.previousDue),
+      currentMonthFee: String(payment.currentMonthFee),
+      examFee: String(payment.examFee),
+      examName: payment.examName || '',
+      transport: String(payment.transport),
+      electricity: String(payment.electricity),
+      water: String(payment.water),
+      waiver: String(payment.waiver),
+      advancePaid: String(payment.advancePaid),
+      nextMonthAdvance: String(payment.nextMonthAdvance || 0),
+      nextMonthAdvanceMonth: payment.nextMonthAdvanceMonth || getNextMonth(payment.month),
+      receivedBy: payment.receivedBy || '',
+      amountPaid: String(payment.amountPaid),
     });
     setActiveSubTab('collect');
     setIsCollectOpen(true);
@@ -548,11 +582,28 @@ export default function FeesModule({
         amountPaid: paymentFormData.amountPaid,
       },
     };
-    onCollectPayment(payment);
-    const studentForSms = selectedStudent;
+    if (editingPaymentId && onEditPayment) {
+      const original = payments.find((item) => item.id === editingPaymentId);
+      if (!original) {
+        alert('এই রসিদটি আর পাওয়া যায়নি।');
+        return;
+      }
+      onEditPayment({
+        ...original,
+        ...payment,
+        id: original.id,
+        receiptNo: original.receiptNo,
+        invoiceNo: original.invoiceNo,
+        recordedBy: original.recordedBy,
+      });
+    } else {
+      onCollectPayment(payment);
+    }
+    const studentForSms = editingPaymentId ? null : selectedStudent;
 
     // Reset payment states
     setSelectedStudent(null);
+    setEditingPaymentId(null);
     setPaymentFormData({
       date: new Date().toISOString().split('T')[0],
       month: MONTHS[new Date().getMonth()],
@@ -573,6 +624,8 @@ export default function FeesModule({
     setIsCollectOpen(false);
     setActiveSubTab('history');
     setSmsFeedback('');
+
+    if (!studentForSms) return;
 
     const recipient = formatBangladeshMobile(studentForSms.contact);
     if (!recipient) {
@@ -980,7 +1033,7 @@ export default function FeesModule({
           <div className="p-4 bg-[#4a5d4e] text-stone-100 border-b border-[#3d4d41] flex justify-between items-center">
             <h3 className="text-sm font-serif font-bold flex items-center gap-1.5">
               <CreditCard className="h-4.5 w-4.5 text-[#d9c5b2]" />
-              Collect Fee Payment Form (আদায় রশিদ এন্ট্রি)
+              {editingPaymentId ? 'Edit Fee Receipt (রশিদ সংশোধন)' : 'Collect Fee Payment Form (আদায় রশিদ এন্ট্রি)'}
             </h3>
             {selectedStudent && (
               <span className="text-[10px] bg-[#3d4d41] border border-[#2c332d] rounded px-2 py-0.5">
@@ -1258,6 +1311,7 @@ export default function FeesModule({
                   type="button"
                   onClick={() => {
                     setSelectedStudent(null);
+                    setEditingPaymentId(null);
                     setIsCollectOpen(false);
                     setActiveSubTab('directory');
                   }}
@@ -1271,7 +1325,7 @@ export default function FeesModule({
                   className="bg-[#4a5d4e] hover:bg-[#3d4d41] disabled:bg-[#6a7d6e] disabled:cursor-not-allowed text-white text-xs font-bold px-6 py-2.5 rounded-lg shadow-sm active:scale-95 cursor-pointer border border-[#3d4d41]"
                   title={!paymentFormData.receivedBy ? 'Select "Received By" first' : ''}
                 >
-                  Confirm Aday & Generate Receipt
+                  {editingPaymentId ? 'Update Receipt & Apply Balance' : 'Confirm Aday & Generate Receipt'}
                 </button>
               </div>
 
@@ -1325,7 +1379,20 @@ export default function FeesModule({
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
             <div className="p-4 bg-[#f5f2ed]/50 border-b border-stone-200/60">
-              <h3 className="text-xs font-serif font-bold text-[#2c332d] uppercase">Aday Receipts Archive</h3>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-xs font-serif font-bold text-[#2c332d] uppercase">Aday Receipts Archive</h3>
+                {!readOnly && onEditPayment && (
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#4a5d4e] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={showReceiptEditControls}
+                      onChange={(e) => setShowReceiptEditControls(e.target.checked)}
+                      className="h-4 w-4 accent-[#4a5d4e]"
+                    />
+                    রিসিপ্ট ইডিট মোড
+                  </label>
+                )}
+              </div>
             </div>
 
             <div className="overflow-x-auto">
@@ -1397,6 +1464,16 @@ export default function FeesModule({
                               <Printer className="h-3 w-3" />
                               Print
                             </button>
+                            {showReceiptEditControls && onEditPayment && !readOnly && (
+                              <button
+                                onClick={() => handleEditReceipt(p)}
+                                className="bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold px-2.5 py-1 rounded shadow-sm transition-all border border-blue-200 flex items-center gap-1 cursor-pointer"
+                                title="Edit Receipt"
+                              >
+                                <Edit2 className="h-3 w-3" />
+                                Edit
+                              </button>
+                            )}
                             {onDeletePayment && !readOnly && (
                               <button
                                 onClick={() => {

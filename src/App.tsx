@@ -306,11 +306,58 @@ function SchoolApp() {
     }, 100);
     const storedStudentIdCounter = Number(dbGet('samdani_student_id_counter')) || 101;
     setStudentIdCounter(Math.max(storedStudentIdCounter, maxStudentNumber + 1));
-    setLedger(load<LedgerTransaction[]>('samdani_ledger', [], (v: any[]) => v.map((tx) => ({
+    const loadedLedger = load<LedgerTransaction[]>('samdani_ledger', [], (v: any[]) => v.map((tx) => ({
       ...tx,
       type: String(tx.type || '').toLowerCase() === 'expense' ? 'Expense' : 'Income',
       amount: parseNumberWithBengaliSupport(tx.amount),
-    }))));
+    })));
+    const feeLedgerCounts = new Map<string, number>();
+    savedPayments.forEach((payment) => {
+      const description = `Fees collected: ${payment.studentName} (${payment.class} - ${payment.month})`;
+      const key = `${payment.date}|${description}|${parseNumberWithBengaliSupport(payment.amountPaid)}`;
+      feeLedgerCounts.set(key, (feeLedgerCounts.get(key) || 0) + 1);
+    });
+    const reconciledLedger: LedgerTransaction[] = [];
+    loadedLedger.forEach((tx) => {
+      const isFeeLedgerEntry = tx.type === 'Income'
+        && tx.category === 'Monthly Tuition'
+        && String(tx.description || '').startsWith('Fees collected:');
+      if (!isFeeLedgerEntry) {
+        reconciledLedger.push(tx);
+        return;
+      }
+      const key = `${tx.date}|${tx.description}|${parseNumberWithBengaliSupport(tx.amount)}`;
+      const remaining = feeLedgerCounts.get(key) || 0;
+      if (remaining > 0) {
+        feeLedgerCounts.set(key, remaining - 1);
+        reconciledLedger.push(tx);
+      }
+    });
+    const paymentByKey = new Map<string, FeePayment>();
+    savedPayments.forEach((payment) => {
+      const description = `Fees collected: ${payment.studentName} (${payment.class} - ${payment.month})`;
+      const key = `${payment.date}|${description}|${parseNumberWithBengaliSupport(payment.amountPaid)}`;
+      if (!paymentByKey.has(key)) paymentByKey.set(key, payment);
+    });
+    feeLedgerCounts.forEach((missingCount, key) => {
+      const payment = paymentByKey.get(key);
+      if (!payment) return;
+      const description = `Fees collected: ${payment.studentName} (${payment.class} - ${payment.month})`;
+      for (let index = 0; index < missingCount; index += 1) {
+        reconciledLedger.unshift({
+          id: `TX-FEE-${payment.invoiceNo || payment.receiptNo}`,
+          date: payment.date,
+          type: 'Income',
+          fund: 'General',
+          category: 'Monthly Tuition',
+          amount: parseNumberWithBengaliSupport(payment.amountPaid),
+          description,
+          recordedBy: payment.recordedBy || payment.receivedBy || adminName,
+          className: payment.class,
+        });
+      }
+    });
+    setLedger(reconciledLedger);
     setPayments(savedPayments.map((p, i) => ({ ...p, invoiceNo: p.invoiceNo ?? (101 + i) })));
     setHifzStudents(load('samdani_hifz_students', []));
     setHifzPayments(load('samdani_hifz_payments', [], (v: any[]) =>
@@ -789,6 +836,75 @@ function SchoolApp() {
       type: 'payment',
       title: 'Fee payment received',
       message: `${paymentData.studentName} (${paymentData.class}) paid ৳${paymentData.amountPaid.toLocaleString()} (${paymentData.month})`,
+    });
+  };
+
+  const handleEditPayment = (editedPayment: FeePayment) => {
+    const original = payments.find((payment) => payment.id === editedPayment.id);
+    if (!original) return;
+
+    setPayments((current) => current.map((payment) =>
+      payment.id === editedPayment.id ? editedPayment : payment
+    ));
+
+    const originalDescription = `Fees collected: ${original.studentName} (${original.class} - ${original.month})`;
+    const ledgerIndex = ledger.findIndex((tx) =>
+      tx.type === 'Income'
+      && tx.category === 'Monthly Tuition'
+      && tx.date === original.date
+      && tx.description === originalDescription
+      && parseNumberWithBengaliSupport(tx.amount) === parseNumberWithBengaliSupport(original.amountPaid)
+    );
+    const updatedLedger = ledgerIndex >= 0
+      ? ledger.filter((_, index) => index !== ledgerIndex)
+      : ledger;
+
+    const editedDescription = `Fees collected: ${editedPayment.studentName} (${editedPayment.class} - ${editedPayment.month})`;
+    setLedger([
+      {
+        id: `TX-FEE-${editedPayment.invoiceNo || editedPayment.receiptNo}`,
+        date: editedPayment.date,
+        type: 'Income',
+        fund: 'General',
+        category: 'Monthly Tuition',
+        amount: editedPayment.amountPaid,
+        description: editedDescription,
+        recordedBy: editedPayment.recordedBy || adminName,
+        className: editedPayment.class,
+      },
+      ...updatedLedger,
+    ]);
+
+    const remainingBalance = editedPayment.totalPayable - editedPayment.amountPaid;
+    setStudents((current) => current.map((student) => {
+      if (student.id !== editedPayment.studentId) return student;
+      return {
+        ...student,
+        previousDue: remainingBalance > 0 ? remainingBalance : 0,
+        advancePaid: remainingBalance < 0 ? Math.abs(remainingBalance) : 0,
+        currentMonthFee: editedPayment.currentMonthFee,
+        examFee: editedPayment.examFee,
+        transport: editedPayment.transport,
+        electricity: editedPayment.electricity,
+        water: editedPayment.water,
+        waiver: editedPayment.waiver,
+        digitInputs: {
+          ...student.digitInputs,
+          previousDue: remainingBalance > 0 ? String(remainingBalance) : '',
+          currentMonthFee: String(editedPayment.currentMonthFee),
+          examFee: String(editedPayment.examFee),
+          transport: String(editedPayment.transport),
+          electricity: String(editedPayment.electricity),
+          water: String(editedPayment.water),
+          waiver: String(editedPayment.waiver),
+        },
+      };
+    }));
+
+    pushNotification({
+      type: 'payment',
+      title: 'Fee receipt updated',
+      message: `Receipt ${editedPayment.receiptNo} was updated to ৳${editedPayment.amountPaid.toLocaleString()}`,
     });
   };
 
@@ -1557,6 +1673,12 @@ function SchoolApp() {
     dbDelete('samdani_invoice_counter');
     // Reset in-memory state so the UI shows 0 right away (no reload needed)
     setPayments([]);
+    setLedger((current) => current.filter((tx) =>
+      !(tx.type === 'Income'
+        && tx.category === 'Monthly Tuition'
+        && String(tx.description || '').startsWith('Fees collected:')
+        && tx.description !== '')
+    ));
     setInvoiceCounter(101);
   };
 
@@ -1576,9 +1698,18 @@ function SchoolApp() {
     const updatedPayments = payments.filter((p) => p.id !== id);
     setPayments(updatedPayments);
 
-    // Delete central ledger entry
+    // Delete only the matching central ledger entry, not every receipt for the same student/month.
     const descriptionTarget = `Fees collected: ${payment.studentName} (${payment.class} - ${payment.month})`;
-    const updatedLedger = ledger.filter((tx) => tx.description !== descriptionTarget);
+    const ledgerIndex = ledger.findIndex((tx) =>
+      tx.type === 'Income'
+      && tx.category === 'Monthly Tuition'
+      && tx.date === payment.date
+      && tx.description === descriptionTarget
+      && parseNumberWithBengaliSupport(tx.amount) === parseNumberWithBengaliSupport(payment.amountPaid)
+    );
+    const updatedLedger = ledgerIndex >= 0
+      ? ledger.filter((_, index) => index !== ledgerIndex)
+      : ledger;
     setLedger(updatedLedger);
 
     // Restore student dues to their original state
@@ -1855,6 +1986,7 @@ function SchoolApp() {
             onEditStudent={handleEditStudent}
             onDeleteStudent={handleDeleteStudent}
             onCollectPayment={handleCollectPayment}
+            onEditPayment={handleEditPayment}
             isCollectOpen={isCollectOpen}
             setIsCollectOpen={setIsCollectOpen}
             pendingCollectStudentId={pendingCollectStudentId}
