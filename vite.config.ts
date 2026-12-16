@@ -4,6 +4,7 @@ import path from 'path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 import { handleSmsRequest } from './server/smsHandler';
+import { handleStudentAttendanceRequest } from './server/studentAttendanceHandler';
 
 // Serves the same /api/sms handler that Vercel runs in production, so SMS works
 // with just `npm run dev` (no second server). Server-only settings such as
@@ -11,12 +12,12 @@ import { handleSmsRequest } from './server/smsHandler';
 function smsApi(mode: string): Plugin {
   const serverEnv = loadEnv(mode, process.cwd(), '');
   for (const [key, value] of Object.entries(serverEnv)) {
-    if (/^(SMS_NET_BD_|SUPABASE_|VITE_SUPABASE_)/.test(key) && process.env[key] === undefined) {
+    if (/^(SMS_NET_BD_|SUPABASE_|VITE_SUPABASE_|ATTENDANCE_CRON_SECRET$|CRON_SECRET$)/.test(key) && process.env[key] === undefined) {
       process.env[key] = value;
     }
   }
 
-  const middleware = async (req: IncomingMessage, res: ServerResponse) => {
+  const middleware = (handler: typeof handleSmsRequest) => async (req: IncomingMessage, res: ServerResponse) => {
     try {
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -34,7 +35,7 @@ function smsApi(mode: string): Plugin {
         body: method === 'GET' || method === 'HEAD' || body.length === 0 ? undefined : body,
       });
 
-      const response = await handleSmsRequest(request);
+      const response = await handler(request);
       res.statusCode = response.status;
       response.headers.forEach((value, name) => res.setHeader(name, value));
       res.end(Buffer.from(await response.arrayBuffer()));
@@ -48,14 +49,57 @@ function smsApi(mode: string): Plugin {
 
   return {
     name: 'school-sms-api',
-    configureServer(server) { server.middlewares.use('/api/sms', middleware); },
-    configurePreviewServer(server) { server.middlewares.use('/api/sms', middleware); },
+    configureServer(server) { server.middlewares.use('/api/sms', middleware(handleSmsRequest)); },
+    configurePreviewServer(server) { server.middlewares.use('/api/sms', middleware(handleSmsRequest)); },
+  };
+}
+
+function attendanceApi(mode: string): Plugin {
+  const serverEnv = loadEnv(mode, process.cwd(), '');
+  for (const [key, value] of Object.entries(serverEnv)) {
+    if (/^(SUPABASE_|VITE_SUPABASE_|ATTENDANCE_CRON_SECRET$|CRON_SECRET$)/.test(key) && process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+  const middleware = (req: IncomingMessage, res: ServerResponse) => {
+    const handler = (async () => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) chunks.push(chunk as Buffer);
+      const body = Buffer.concat(chunks);
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(req.headers)) {
+        if (value === undefined || ['host', 'connection', 'content-length', 'transfer-encoding'].includes(name)) continue;
+        headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+      }
+      const method = req.method ?? 'GET';
+      const request = new Request(`http://${req.headers.host ?? 'localhost'}${(req as { originalUrl?: string }).originalUrl ?? req.url}`, {
+        method,
+        headers,
+        body: method === 'GET' || method === 'HEAD' || body.length === 0 ? undefined : body,
+      });
+      const response = await handleStudentAttendanceRequest(request);
+      res.statusCode = response.status;
+      response.headers.forEach((value, name) => res.setHeader(name, value));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    })();
+    void handler.catch((error) => {
+      console.error('Attendance dev endpoint failed.', error);
+      if (res.headersSent) return;
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.end(JSON.stringify({ message: 'The attendance endpoint failed.' }));
+    });
+  };
+  return {
+    name: 'school-attendance-api',
+    configureServer(server) { server.middlewares.use('/api/attendance', middleware); },
+    configurePreviewServer(server) { server.middlewares.use('/api/attendance', middleware); },
   };
 }
 
 export default defineConfig(({ mode }) => {
   return {
-    plugins: [react(), tailwindcss(), smsApi(mode)],
+    plugins: [react(), tailwindcss(), smsApi(mode), attendanceApi(mode)],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Student, FeePayment, MONTHS, StudentAttendanceRecord } from '../types';
+import { toDataURL as qrToDataURL } from 'qrcode';
 import { generateFeeReceiptPDF } from './PDFGenerator';
 import PasswordConfirmModal from './PasswordConfirmModal';
 import { parseNumberWithBengaliSupport, normalizeForComparison, isClassMatch, formatBangladeshMobile } from '../lib/digitUtils';
@@ -30,6 +31,7 @@ import {
   Clock,
   XCircle,
   LogOut,
+  QrCode,
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
@@ -97,6 +99,7 @@ interface FeesModuleProps {
   onDeletePayment?: (id: string) => void;
   onEditPayment?: (payment: FeePayment) => void;
   readOnly?: boolean;
+  onSendAbsentSmsNow?: () => Promise<{ claimed: number; sent: number; errors: string[] }>;
 }
 
 export default function FeesModule({
@@ -117,7 +120,8 @@ export default function FeesModule({
   studentAttendanceRecords,
   onDeletePayment,
   onEditPayment,
-  readOnly
+  readOnly,
+  onSendAbsentSmsNow,
 }: FeesModuleProps) {
   
   // Tab states inside Fees module
@@ -131,6 +135,8 @@ export default function FeesModule({
   const [sendingAbsenceSmsId, setSendingAbsenceSmsId] = useState('');
   const [failedSms, setFailedSms] = useState<PendingSms | null>(null);
   const [smsSending, setSmsSending] = useState(false);
+  const [absentSmsSending, setAbsentSmsSending] = useState(false);
+  const [absentSmsResult, setAbsentSmsResult] = useState('');
   const sortedStudentAttendance = [...studentAttendanceRecords].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const attendanceByClass = useMemo(() => {
     const groups = new Map<string, StudentAttendanceRecord[]>();
@@ -258,9 +264,69 @@ export default function FeesModule({
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [idCardStudent, setIdCardStudent] = useState<Student | null>(null);
+  const [idCardQr, setIdCardQr] = useState('');
+  const [idCardQrError, setIdCardQrError] = useState('');
   const [receivedByOpen, setReceivedByOpen] = useState(false);
   const [studentPhotoUrl, setStudentPhotoUrl] = useState('');
   const [studentPhotoLink, setStudentPhotoLink] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    if (!idCardStudent) {
+      setIdCardQr('');
+      setIdCardQrError('');
+      return;
+    }
+    setIdCardQrError('');
+    qrToDataURL(idCardStudent.id, {
+      width: 640,
+      margin: 2,
+      scale: 8,
+      color: { dark: '#17251a', light: '#ffffff' },
+      errorCorrectionLevel: 'H',
+    }).then((url) => {
+      if (active) setIdCardQr(url);
+    }).catch((error) => {
+      console.error('Could not generate the student ID QR code.', error);
+      if (active) {
+        setIdCardQr('');
+        setIdCardQrError('QR generation failed. Close this card and try again.');
+      }
+    });
+    return () => { active = false; };
+  }, [idCardStudent]);
+
+  const printStudentIdCard = () => {
+    if (!idCardStudent || !idCardQr) return;
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char] || char));
+    const student = idCardStudent;
+    const photo = student.photoUrl || student.photo_url || '';
+    const printWindow = window.open('', '_blank', 'width=600,height=720');
+    if (!printWindow) {
+      alert('Allow pop-ups to print this student ID card.');
+      return;
+    }
+    printWindow.document.write(`<!doctype html><html><head><title>Student ID Card</title><style>
+      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#243128}
+      .card{width:340px;min-height:210px;border:2px solid #4a5d4e;border-radius:14px;overflow:hidden}
+      .head{background:#4a5d4e;color:white;padding:10px 14px;font-weight:bold;text-align:center}
+      .body{display:flex;align-items:center;gap:12px;padding:12px}
+      .photo{width:84px;height:100px;object-fit:cover;border-radius:6px;background:#eee}
+      .details{flex:1;font-size:12px;line-height:1.75}.name{font-weight:bold;font-size:16px}
+      .qr{width:96px;height:96px;object-fit:contain;image-rendering:pixelated}
+      @media print{body{padding:0}.card{break-inside:avoid}}
+    </style></head><body><article class="card"><header class="head">Samdania Talimul Islam Madrasah</header>
+      <div class="body">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : '<div class="photo"></div>'}
+      <div class="details"><div class="name">${escapeHtml(student.name)}</div>
+      <div>Student ID: ${escapeHtml(student.id)}</div><div>Class: ${escapeHtml(student.class)}</div>
+      <div>Roll: ${escapeHtml(String(student.roll))}</div><div>Guardian: ${escapeHtml(student.contact || '—')}</div></div>
+      <img class="qr" src="${idCardQr}" alt="Student QR code"></div></article>
+      <script>window.onload=()=>window.print();</script></body></html>`);
+    printWindow.document.close();
+  };
   const [photoUploading, setPhotoUploading] = useState(false);
   const [studentFormData, setStudentFormData] = useState({
     name: '',
@@ -974,6 +1040,13 @@ export default function FeesModule({
                           <td className="py-3 px-4 whitespace-nowrap font-mono text-[11px] font-bold text-[#4a5d4e]">{lastReceived || '—'}</td>
                           <td className="py-3 px-4">
                             <div className="flex items-center justify-center gap-2">
+                              <button
+                                onClick={() => setIdCardStudent(s)}
+                                className="text-[#4a5d4e] hover:bg-emerald-50 p-1.5 rounded-full transition-all"
+                                title="View or print student QR ID card"
+                              >
+                                <QrCode className="h-4 w-4" />
+                              </button>
                               {!readOnly && (
                                 <button
                                   onClick={() => setGuardAction({ label: `Collect fees for ${s.name}`, onConfirm: () => handleInitiatePayment(s) })}
@@ -1513,6 +1586,26 @@ export default function FeesModule({
               <p className="text-[11px] text-stone-500">সব ক্লাসের উপস্থিতির রেকর্ড ও মাসিক ইনভয়েস।</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              {!readOnly && onSendAbsentSmsNow && (
+                <button
+                  disabled={absentSmsSending}
+                  onClick={async () => {
+                    setAbsentSmsSending(true);
+                    setAbsentSmsResult('');
+                    try {
+                      const result = await onSendAbsentSmsNow();
+                      setAbsentSmsResult(`Absent records claimed: ${result.claimed}; SMS confirmed: ${result.sent}.${result.errors.length ? ` ${result.errors.join(' ')}` : ''}`);
+                    } catch (error) {
+                      setAbsentSmsResult(error instanceof Error ? error.message : 'Absent SMS processing failed.');
+                    } finally {
+                      setAbsentSmsSending(false);
+                    }
+                  }}
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 disabled:opacity-60"
+                >
+                  {absentSmsSending ? 'Processing…' : 'Send Absent SMS Now'}
+                </button>
+              )}
               <select
                 value={attendanceMonth}
                 onChange={(e) => setAttendanceMonth(Number(e.target.value))}
@@ -1549,6 +1642,7 @@ export default function FeesModule({
               </div>
             </div>
           </div>
+          {absentSmsResult && <p role="status" className="rounded-lg border border-stone-200 bg-white p-3 text-xs text-stone-700">{absentSmsResult}</p>}
 
           {attendanceByClass.length === 0 ? (
             <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5">
@@ -2195,6 +2289,39 @@ export default function FeesModule({
         ))}
       </div>,
       document.body
+    )}
+    {idCardStudent && (
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
+        <section role="dialog" aria-modal="true" aria-label="Student ID card" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="mb-4 flex items-start justify-between">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-[#2c332d]">Student ID Card</h2>
+              <p className="text-xs text-stone-500">QR contains the unique student ID: {idCardStudent.id}</p>
+            </div>
+            <button onClick={() => setIdCardStudent(null)} className="text-xs font-bold text-stone-500">Close</button>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border-2 border-[#4a5d4e] p-3">
+            {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
+              <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-24 w-20 rounded-md object-cover" />
+            ) : <div className="h-24 w-20 rounded-md bg-stone-100" />}
+            <div className="min-w-0 flex-1 text-xs leading-6 text-stone-700">
+              <p className="truncate text-base font-bold text-[#2c332d]">{idCardStudent.name}</p>
+              <p>ID: {idCardStudent.id}</p>
+              <p>Class: {idCardStudent.class} · Roll: {idCardStudent.roll}</p>
+              <p>Guardian: {idCardStudent.contact || '—'}</p>
+            </div>
+            {idCardQrError && <p role="alert" className="mt-2 text-xs text-red-700">{idCardQrError}</p>}
+            {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-24 w-24" /> : <div className="h-24 w-24 animate-pulse rounded bg-stone-100" />}
+          </div>
+          <button
+            onClick={printStudentIdCard}
+            disabled={!idCardQr}
+            className="mt-4 w-full rounded-lg bg-[#4a5d4e] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+          >
+            Print ID Card
+          </button>
+        </section>
+      </div>
     )}
     </>
   );

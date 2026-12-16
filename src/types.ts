@@ -234,6 +234,7 @@ export interface AttendanceQRSet {
 
 export interface AttendancePolicy {
   expectedArrivalTime: string;
+  studentCutoffTime?: string;
 }
 
 // One teacher's attendance for one day (entry = arrived, exit = left).

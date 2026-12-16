@@ -163,6 +163,12 @@ export default function AttendanceSection({ qrSet, todayRecord, onScan }: Attend
         <Fingerprint className="h-4 w-4 text-[#4a5d4e]" />
         <h2 className="text-sm font-serif font-bold text-[#2c332d]">Attendance (الحضور)</h2>
       </div>
+      <button
+        onClick={() => { window.location.href = '/attendance/qr-scanner'; }}
+        className="mb-3 w-full rounded-lg border border-[#4a5d4e] bg-[#f5f2ed] px-3 py-2.5 text-xs font-bold text-[#2c332d]"
+      >
+        Scan Student ID QR (শিক্ষার্থীর উপস্থিতি)
+      </button>
 
       {!qrSet ? (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5">

@@ -28,7 +28,8 @@ import { initDatabase, dbGet, dbSet, dbDelete, dbRefreshKey, dbExportAll, onDbCh
 import { parseNumberWithBengaliSupport } from './lib/digitUtils';
 import { DatabaseOfflineScreen, DatabaseStatusBanner, isDbUnavailable, useDbStatus } from './components/DatabaseStatus';
 import { pushNotification } from './lib/notifications';
-import { getSession, logoutAdmin, setAdminReadOnlyFlag, getAdminReadOnlyFlag, ensureAdminCredentials } from './lib/auth';
+import { getSession, logoutAdmin, setAdminReadOnlyFlag, getAdminReadOnlyFlag, ensureAdminCredentials, getAuthClient } from './lib/auth';
+import { loadSupabaseConfig } from './lib/supabaseConfig';
 import { verifyScanned, generateQRSet, todayISO, classifyArrival, formatAttendanceTime, type AttendanceScanResult } from './lib/attendance';
 import { clearTeacherPortalSession, createTeacherPortalSession, persistTeacherPortalSession, validateTeacherPortalSession, loadTeacherPortalSession } from './lib/teacherSessions';
 import { clearStaffPortalSession, createStaffPortalSession, persistStaffPortalSession, validateStaffPortalSession, loadStaffPortalSession } from './lib/staffSessions';
@@ -67,6 +68,7 @@ import AppManagementPage from './components/AppManagementPage';
 import MissingFilloutsPage from './components/MissingFilloutsPage';
 import StudentPromotionModule from './components/StudentPromotionModule';
 import AppDownloadQrPage from './components/AppDownloadQrPage';
+import StudentQrAttendancePage from './components/StudentQrAttendancePage';
 import { tabToPath, pathToTab, type AppTab } from './lib/routes';
 import type { AgentActions } from './lib/aiTools';
 import { isStudentActive } from './lib/studentEnrollment';
@@ -149,6 +151,7 @@ function SchoolApp() {
   // When true the whole admin console is rendered read-only (Viewer Admin role).
   const [adminReadOnly, setAdminReadOnly] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
+  const isStudentQrScannerRoute = typeof window !== 'undefined' && window.location.pathname === '/attendance/qr-scanner';
 
   // Navigation tab state — initialised from the real URL path so a page like
   // /students opens directly on the Students tab and is shareable/refreshable.
@@ -219,7 +222,7 @@ function SchoolApp() {
   // ── TEACHER ATTENDANCE (উপস্থিতি): 12-day QR set + per-day records ──
   const [attendanceQRSet, setAttendanceQRSet] = useState<AttendanceQRSet | null>(null);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
-  const [attendancePolicy, setAttendancePolicy] = useState<AttendancePolicy>({ expectedArrivalTime: '09:00' });
+  const [attendancePolicy, setAttendancePolicy] = useState<AttendancePolicy>({ expectedArrivalTime: '09:00', studentCutoffTime: '10:00' });
   const [studentAttendanceRecords, setStudentAttendanceRecords] = useState<StudentAttendanceRecord[]>([]);
   // Per-teacher salary-reveal preference (persisted so it survives refresh)
   const [salaryVisibleTeachers, setSalaryVisibleTeachers] = useState<string[]>([]);
@@ -398,10 +401,15 @@ function SchoolApp() {
     setAttendanceRecords(load('samdani_attendance_records', []));
     setAttendancePolicy(load<AttendancePolicy>(
       'samdani_attendance_policy',
-      { expectedArrivalTime: '09:00' },
-      (value) => typeof value?.expectedArrivalTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.expectedArrivalTime)
-        ? value
-        : { expectedArrivalTime: '09:00' },
+      { expectedArrivalTime: '09:00', studentCutoffTime: '10:00' },
+      (value) => ({
+        expectedArrivalTime: typeof value?.expectedArrivalTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.expectedArrivalTime)
+          ? value.expectedArrivalTime
+          : '09:00',
+        studentCutoffTime: typeof value?.studentCutoffTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.studentCutoffTime)
+          ? value.studentCutoffTime
+          : '10:00',
+      }),
     ));
     setStudentAttendanceRecords(load('samdani_student_attendance_records', [], (v: any[]) =>
       v.map((rec: any) => ({
@@ -1384,6 +1392,22 @@ function SchoolApp() {
     setAttendanceQRSet(null);
   };
 
+  const handleSendStudentAbsentSmsNow = async (): Promise<{ claimed: number; sent: number; errors: string[] }> => {
+    await loadSupabaseConfig();
+    const { data, error } = await getAuthClient().auth.getSession();
+    if (error) throw new Error(error.message);
+    if (!data.session?.access_token) throw new Error('Sign in to the authorized school admin account before sending absent notifications.');
+
+    const response = await fetch('/api/attendance?operation=absent', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${data.session.access_token}` },
+      cache: 'no-store',
+    });
+    const result = await response.json() as { claimed?: number; sent?: number; errors?: string[]; message?: string };
+    if (!response.ok) throw new Error(result.message || 'Absent SMS processing failed.');
+    return { claimed: result.claimed || 0, sent: result.sent || 0, errors: result.errors || [] };
+  };
+
   // Called by the teacher portal scanner. Verifies the scanned token, then
   // records arrival (1st scan) / departure (2nd scan) for the logged-in teacher.
   const handleAttendanceScan = (
@@ -1765,7 +1789,19 @@ function SchoolApp() {
     setHifzStudents(updatedStudents);
   };
 
-  const handleClearAttendance = () => {
+  const handleClearAttendance = async () => {
+    await loadSupabaseConfig();
+    const { data, error } = await getAuthClient().auth.getSession();
+    if (error) throw new Error(error.message);
+    if (!data.session?.access_token) throw new Error('Sign in to the authorized school admin account before clearing attendance.');
+    const response = await fetch('/api/attendance?operation=clear', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${data.session.access_token}` },
+      cache: 'no-store',
+    });
+    const result = await response.json() as { message?: string };
+    if (!response.ok) throw new Error(result.message || 'Student QR attendance could not be cleared.');
+
     dbDelete('samdani_attendance_records');
     dbDelete('samdani_student_attendance_records');
     dbDelete('samdani_attendance_qrset');
@@ -1790,6 +1826,15 @@ function SchoolApp() {
     // Teacher already signed in → teacher dashboard
     if (teacherSession) {
       const currentAccount = teacherAccounts.find(a => a.id === teacherSession.accountId);
+      if (isStudentQrScannerRoute && currentAccount) {
+        return (
+          <StudentQrAttendancePage
+            account={currentAccount}
+            accountType="teacher"
+            onBack={() => { window.location.href = '/'; }}
+          />
+        );
+      }
       if (currentAccount && accountIsNonTeachingStaff(currentAccount)) {
         return <div className="min-h-screen flex items-center justify-center bg-[#f8f7f4] text-sm font-semibold text-stone-600">Opening Staff Portal… (স্টাফ পোর্টাল খোলা হচ্ছে)</div>;
       }
@@ -1850,6 +1895,15 @@ function SchoolApp() {
     if (staffSession) {
       const currentStaffAccount = staffAccounts.find((account) => account.id === staffSession.accountId);
       if (currentStaffAccount) {
+        if (isStudentQrScannerRoute) {
+          return (
+            <StudentQrAttendancePage
+              account={currentStaffAccount}
+              accountType="staff"
+              onBack={() => { window.location.href = '/'; }}
+            />
+          );
+        }
         const staffRecord = teachersStaff.find((staff) =>
           staff.role === 'Staff' && staff.email.toLowerCase() === currentStaffAccount.email.toLowerCase()
         );
@@ -1994,6 +2048,7 @@ function SchoolApp() {
             pendingEditStudentId={pendingEditStudentId}
             onClearPendingEdit={() => setPendingEditStudentId(null)}
             onDeletePayment={handleDeletePayment}
+            onSendAbsentSmsNow={handleSendStudentAbsentSmsNow}
             readOnly={adminReadOnly}
           />
         )}

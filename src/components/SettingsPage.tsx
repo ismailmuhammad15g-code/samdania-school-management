@@ -21,7 +21,7 @@ interface SettingsPageProps {
   onDeleteAttendanceQRSet: () => void;
   onClearFeePayments: () => void;
   onClearLoanData: () => void;
-  onClearAttendance: () => void;
+  onClearAttendance: () => Promise<void>;
   readOnly?: boolean;
 }
 
@@ -445,8 +445,8 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
       {/* Attendance QR Codes */}
       {!readOnly && (
         <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5 space-y-2">
-          <h3 className="text-sm font-bold text-[#2c332d]">Teacher Arrival Time (শিক্ষকের আগমনের সময়)</h3>
-          <p className="text-xs text-stone-500">Arrivals before this time are marked early; after it they are marked late. Change this cutoff whenever the school schedule changes.</p>
+          <h3 className="text-sm font-bold text-[#2c332d]">Attendance Times (উপস্থিতির সময়)</h3>
+          <p className="text-xs text-stone-500">Configure the teacher arrival label and the daily student absence cut-off.</p>
           <label className="block max-w-xs text-xs font-semibold text-stone-600">
             Expected arrival
             <input
@@ -456,6 +456,17 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
               className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
             />
           </label>
+          <label className="block max-w-xs text-xs font-semibold text-stone-600">
+            Student absent cut-off (Bangladesh time)
+            <input
+              type="time"
+              step={300}
+              value={attendancePolicy.studentCutoffTime || '10:00'}
+              onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, studentCutoffTime: event.target.value })}
+              className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+            />
+          </label>
+          <p className="text-[11px] text-stone-500">The scheduled job checks every five minutes starting at 10:01 AM Bangladesh time. Choose a five-minute interval; it will run at the first scheduled check after this cut-off.</p>
         </div>
       )}
       {!readOnly && (
@@ -585,7 +596,9 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
                 if (window.confirm(
                   'DELETE ALL ATTENDANCE RECORDS?\n\nThis will permanently remove every student class attendance and teacher attendance log from the database on ALL devices.\n\nThis cannot be undone.'
                 )) {
-                  onClearAttendance();
+                  void onClearAttendance().catch((error) => {
+                    alert(error instanceof Error ? error.message : 'Attendance could not be cleared.');
+                  });
                 }
               }}
               className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 ml-3"

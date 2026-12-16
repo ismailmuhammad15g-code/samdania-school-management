@@ -159,6 +159,29 @@ function providerMessage(code: number, fallback?: string): string {
   return PROVIDER_ERRORS[code] || fallback || `SMS provider request failed (error ${code}).`;
 }
 
+export async function sendTrustedSchoolSms(recipient: string, message: string): Promise<string | number> {
+  const config = getSmsConfig();
+  if (!config) throw new Error('SMS is not configured: add SMS_NET_BD_API_KEY to the server environment.');
+  const normalizedRecipient = formatBangladeshMobile(recipient);
+  if (!normalizedRecipient) throw new Error('No valid Bangladesh mobile number was provided.');
+  if (!message.trim() || message.length > MAX_MESSAGE_LENGTH) throw new Error('The SMS message is empty or too long.');
+
+  const parameters = new URLSearchParams({ api_key: config.apiKey, msg: message.trim(), to: normalizedRecipient });
+  if (config.senderId) parameters.set('sender_id', config.senderId);
+
+  try {
+    const { response, body } = await callProvider('/sendsms', parameters, 'POST');
+    if (!response.ok || Number(body.error) !== 0 || body.data?.request_id === undefined) {
+      const code = Number(body.error);
+      throw new Error(providerMessage(code, body.msg));
+    }
+    return body.data.request_id;
+  } catch (error) {
+    console.error('Trusted SMS request failed.', error);
+    throw error instanceof Error ? error : new Error('The SMS provider did not confirm the request.');
+  }
+}
+
 async function sendSms(request: Request): Promise<Response> {
   const config = getSmsConfig();
   if (!config) {
