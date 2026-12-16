@@ -1064,10 +1064,12 @@ export default function FeesModule({
                             <div className="flex items-center justify-center gap-2">
                               <button
                                 onClick={() => setIdCardStudent(s)}
-                                className="text-[#4a5d4e] hover:bg-emerald-50 p-1.5 rounded-full transition-all"
+                                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-[#4a5d4e] px-2 py-1 text-[10px] font-bold text-[#4a5d4e] transition-all hover:bg-emerald-50"
                                 title="View or print student QR ID card"
+                                aria-label={`View ID card for ${s.name}`}
                               >
-                                <QrCode className="h-4 w-4" />
+                                <QrCode className="h-3.5 w-3.5" />
+                                ID Card
                               </button>
                               {!readOnly && (
                                 <button
