@@ -239,6 +239,17 @@ export async function handleStudentAttendanceRequest(request: Request): Promise<
   try {
     const client = supabaseClient();
     const operation = new URL(request.url).searchParams.get('operation');
+    if (operation === 'records') {
+      if (request.method !== 'GET') return json({ message: 'Method not allowed.' }, 405);
+      if (!await authorizeAdmin(request)) return json({ message: 'Reading student attendance requires an authorized school admin.' }, 401);
+      const { data, error } = await client
+        .from('student_attendance')
+        .select('student_id,student_name,class_name,attendance_date,status,check_in_time,check_out_time,updated_at')
+        .order('attendance_date', { ascending: false })
+        .order('class_name', { ascending: true });
+      if (error) throw new Error(`Could not read student attendance: ${error.message}`);
+      return json({ records: data || [] });
+    }
     if (operation === 'clear') {
       if (request.method !== 'POST') return json({ message: 'Method not allowed.' }, 405);
       if (!await authorizeAdmin(request)) return json({ message: 'Clearing student QR attendance requires an authorized school admin.' }, 401);

@@ -310,20 +310,42 @@ export default function FeesModule({
       return;
     }
     printWindow.document.write(`<!doctype html><html><head><title>Student ID Card</title><style>
-      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:24px;color:#243128}
-      .card{width:340px;min-height:210px;border:2px solid #4a5d4e;border-radius:14px;overflow:hidden}
-      .head{background:#4a5d4e;color:white;padding:10px 14px;font-weight:bold;text-align:center}
-      .body{display:flex;align-items:center;gap:12px;padding:12px}
-      .photo{width:84px;height:100px;object-fit:cover;border-radius:6px;background:#eee}
-      .details{flex:1;font-size:12px;line-height:1.75}.name{font-weight:bold;font-size:16px}
-      .qr{width:96px;height:96px;object-fit:contain;image-rendering:pixelated}
-      @media print{body{padding:0}.card{break-inside:avoid}}
-    </style></head><body><article class="card"><header class="head">Samdania Talimul Islam Madrasah</header>
-      <div class="body">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : '<div class="photo"></div>'}
-      <div class="details"><div class="name">${escapeHtml(student.name)}</div>
-      <div>Student ID: ${escapeHtml(student.id)}</div><div>Class: ${escapeHtml(student.class)}</div>
-      <div>Roll: ${escapeHtml(String(student.roll))}</div><div>Guardian: ${escapeHtml(student.contact || '—')}</div></div>
-      <img class="qr" src="${idCardQr}" alt="Student QR code"></div></article>
+      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:16px;color:#17251a}
+      .sheet{display:flex;gap:18px;align-items:flex-start}
+      .card{position:relative;width:86mm;height:54mm;border-radius:4mm;overflow:hidden;border:.25mm solid #17251a;background:#f7bf32}
+      .front:before{content:'';position:absolute;inset:-8mm 22mm auto -15mm;height:42mm;background:#1c4b78;transform:rotate(-18deg);border-radius:0 0 24mm 0}
+      .header{position:absolute;z-index:2;left:4mm;right:4mm;top:2.5mm;text-align:center;color:#17251a;font-size:3.2mm;font-weight:900;line-height:1.1}
+      .header small{display:block;margin-top:.7mm;font-size:2mm;color:#17251a}
+      .photo-wrap{position:absolute;z-index:3;left:7mm;top:17mm;width:26mm;height:29mm;border-radius:4mm;background:#fff;border:1mm solid #fff;overflow:hidden}
+      .photo{width:100%;height:100%;object-fit:cover}
+      .details{position:absolute;z-index:3;left:37mm;right:4mm;top:16mm;font-size:2.7mm;line-height:1.65}
+      .name{font-size:4mm;font-weight:900;text-transform:uppercase;margin-bottom:.8mm;color:#17251a}
+      .details strong{color:#1c4b78}
+      .front-footer{position:absolute;z-index:3;left:37mm;bottom:3mm;color:#17251a;font-size:1.9mm;font-weight:bold}
+      .back{background:#f8f1de}
+      .back:before{content:'';position:absolute;inset:0 0 auto 0;height:10mm;background:#1c4b78}
+      .back-logo{position:absolute;z-index:3;top:1.5mm;left:4mm;width:7mm;height:7mm;object-fit:contain}
+      .back-title{position:absolute;z-index:3;top:2.4mm;right:4mm;color:white;font-size:2.5mm;font-weight:bold;text-align:right}
+      .qr-circle{position:absolute;left:50%;top:15mm;transform:translateX(-50%);width:31mm;height:31mm;border-radius:50%;border:1mm solid #17251a;background:white;padding:2mm;display:flex;align-items:center;justify-content:center}
+      .qr{width:25mm;height:25mm;object-fit:contain;image-rendering:pixelated}
+      .back-info{position:absolute;left:4mm;right:4mm;bottom:2mm;text-align:center;font-size:1.8mm;line-height:1.35;color:#17251a}
+      @media print{body{padding:0}.sheet{gap:5mm}.card{break-inside:avoid}}
+    </style></head><body><main class="sheet">
+      <article class="card front">
+        <header class="header">SAMDANIA TALIMUL ISLAM MADRASAH<small>সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</small></header>
+        <div class="photo-wrap">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : '<div class="photo"></div>'}</div>
+        <div class="details"><div class="name">${escapeHtml(student.name)}</div>
+        <div><strong>ID:</strong> ${escapeHtml(student.id)}</div><div><strong>Class:</strong> ${escapeHtml(student.class)}</div>
+        <div><strong>Roll:</strong> ${escapeHtml(String(student.roll))}</div><div><strong>Guardian:</strong> ${escapeHtml(student.contact || '—')}</div></div>
+        <div class="front-footer">STUDENT / শিক্ষার্থী পরিচয়পত্র</div>
+      </article>
+      <article class="card back">
+        <img class="back-logo" src="${escapeHtml(logo2)}" alt="">
+        <div class="back-title">STUDENT QR ATTENDANCE</div>
+        <div class="qr-circle"><img class="qr" src="${idCardQr}" alt="Student QR code"></div>
+        <div class="back-info">পীর বদরুল ইসলাম সামদানী কমপ্লেক্স, খানকায়ে ফুরফুরা শরীফ, ২ নং ওয়ার্ড, গলাচিপা, পটুয়াখালী<br>Mobile: +8801792776433 · Scan for attendance</div>
+      </article>
+      </main>
       <script>window.onload=()=>window.print();</script></body></html>`);
     printWindow.document.close();
   };
@@ -2292,7 +2314,7 @@ export default function FeesModule({
     )}
     {idCardStudent && (
       <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
-        <section role="dialog" aria-modal="true" aria-label="Student ID card" className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+        <section role="dialog" aria-modal="true" aria-label="Student ID card" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
           <div className="mb-4 flex items-start justify-between">
             <div>
               <h2 className="font-serif text-lg font-bold text-[#2c332d]">Student ID Card</h2>
@@ -2300,18 +2322,37 @@ export default function FeesModule({
             </div>
             <button onClick={() => setIdCardStudent(null)} className="text-xs font-bold text-stone-500">Close</button>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border-2 border-[#4a5d4e] p-3">
-            {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
-              <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-24 w-20 rounded-md object-cover" />
-            ) : <div className="h-24 w-20 rounded-md bg-stone-100" />}
-            <div className="min-w-0 flex-1 text-xs leading-6 text-stone-700">
-              <p className="truncate text-base font-bold text-[#2c332d]">{idCardStudent.name}</p>
-              <p>ID: {idCardStudent.id}</p>
-              <p>Class: {idCardStudent.class} · Roll: {idCardStudent.roll}</p>
-              <p>Guardian: {idCardStudent.contact || '—'}</p>
-            </div>
-            {idCardQrError && <p role="alert" className="mt-2 text-xs text-red-700">{idCardQrError}</p>}
-            {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-24 w-24" /> : <div className="h-24 w-24 animate-pulse rounded bg-stone-100" />}
+          {idCardQrError && <p role="alert" className="mb-3 text-xs text-red-700">{idCardQrError}</p>}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <article className="relative aspect-[86/54] overflow-hidden rounded-xl border border-[#17251a] bg-[#f7bf32] shadow-sm">
+              <div className="absolute -left-10 -top-8 h-24 w-32 -rotate-[18deg] rounded-br-[60px] bg-[#1c4b78]" />
+              <header className="relative z-10 px-3 pt-2 text-center text-[8px] font-black leading-tight text-[#17251a]">
+                SAMDANIA TALIMUL ISLAM MADRASAH
+                <span className="mt-0.5 block text-[7px]">সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</span>
+              </header>
+              <div className="absolute bottom-3 left-3 top-12 z-10 h-[70px] w-[58px] overflow-hidden rounded-lg border-2 border-white bg-stone-100">
+                {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
+                  <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-full w-full object-cover" />
+                ) : <div className="flex h-full w-full items-center justify-center text-[9px] text-stone-400">Photo</div>}
+              </div>
+              <div className="absolute bottom-7 left-[82px] right-3 z-10 text-[8px] leading-[1.55] text-[#17251a]">
+                <p className="mb-1 text-[10px] font-black uppercase">{idCardStudent.name}</p>
+                <p><strong>ID:</strong> {idCardStudent.id}</p>
+                <p><strong>Class:</strong> {idCardStudent.class}</p>
+                <p><strong>Roll:</strong> {idCardStudent.roll}</p>
+              </div>
+            </article>
+            <article className="relative aspect-[86/54] overflow-hidden rounded-xl border border-[#17251a] bg-[#f8f1de] shadow-sm">
+              <div className="absolute inset-x-0 top-0 h-9 bg-[#1c4b78]" />
+              <img src={logo2} alt="" className="absolute left-2.5 top-1.5 h-6 w-6 object-contain" />
+              <p className="absolute right-2.5 top-2.5 text-[7px] font-bold text-white">STUDENT QR ATTENDANCE</p>
+              <div className="absolute left-1/2 top-[44px] flex h-[92px] w-[92px] -translate-x-1/2 items-center justify-center rounded-full border-2 border-[#17251a] bg-white p-2">
+                {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-full bg-stone-100" />}
+              </div>
+              <p className="absolute bottom-1.5 left-2 right-2 text-center text-[6px] leading-tight text-[#17251a]">
+                গলাচিপা, পটুয়াখালী · +8801792776433<br />Scan for attendance
+              </p>
+            </article>
           </div>
           <button
             onClick={printStudentIdCard}

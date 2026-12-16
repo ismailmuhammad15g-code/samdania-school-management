@@ -521,6 +521,81 @@ function SchoolApp() {
   useEffect(() => { if (canPersist) dbSet('samdani_student_attendance_records', studentAttendanceRecords); }, [studentAttendanceRecords, canPersist]);
 
   useEffect(() => {
+    if (!dbReady || !isAuthenticated) return;
+    let active = true;
+    const syncStudentAttendance = async () => {
+      try {
+        const session = await getAuthClient().auth.getSession();
+        const token = session.data.session?.access_token;
+        if (!token) return;
+        const response = await fetch('/api/attendance?operation=records', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const payload = await response.json() as {
+          records?: Array<{
+            student_id: string;
+            student_name: string;
+            class_name: string;
+            attendance_date: string;
+            status: 'Present' | 'Absent';
+            check_in_time: string | null;
+            check_out_time: string | null;
+            updated_at: string;
+          }>;
+        };
+        if (!active || !payload.records) return;
+
+        const groups = new Map<string, StudentAttendanceRecord>();
+        for (const row of payload.records) {
+          const key = `${row.attendance_date}|${row.class_name}`;
+          const existing = groups.get(key);
+          const status: StudentAttendanceStatus = {
+            id: row.student_id,
+            studentId: row.student_id,
+            studentName: row.student_name,
+            className: row.class_name,
+            present: row.status === 'Present',
+            late: false,
+            dairy: false,
+            uniform: false,
+            recordedAt: row.check_in_time || row.updated_at,
+            teacherId: 'qr-attendance',
+            teacherName: 'Student QR Attendance',
+            date: row.attendance_date,
+          };
+          if (existing) {
+            existing.statuses.push(status);
+          } else {
+            groups.set(key, {
+              id: `qr-attendance-${key}`,
+              teacherId: 'qr-attendance',
+              teacherName: 'Student QR Attendance',
+              className: row.class_name,
+              date: row.attendance_date,
+              createdAt: row.updated_at,
+              statuses: [status],
+            });
+          }
+        }
+        setStudentAttendanceRecords((previous) => [
+          ...previous.filter((record) => record.teacherId !== 'qr-attendance'),
+          ...Array.from(groups.values()),
+        ]);
+      } catch (error) {
+        console.warn('Student attendance sync failed.', error);
+      }
+    };
+    void syncStudentAttendance();
+    const timer = window.setInterval(syncStudentAttendance, 15000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [dbReady, isAuthenticated]);
+
+  useEffect(() => {
     if (!dbReady) return;
     // Only write the session when one exists. We must NOT clear here when
     // teacherSession is null — on mount the restore effect hasn't run yet, and
