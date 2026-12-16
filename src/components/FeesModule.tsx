@@ -265,6 +265,9 @@ export default function FeesModule({
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [idCardStudent, setIdCardStudent] = useState<Student | null>(null);
+  const [idCardPickerOpen, setIdCardPickerOpen] = useState(false);
+  const [idCardPickerSearch, setIdCardPickerSearch] = useState('');
+  const [idCardBatchPrinting, setIdCardBatchPrinting] = useState(false);
   const [idCardQr, setIdCardQr] = useState('');
   const [idCardQrError, setIdCardQrError] = useState('');
   const [receivedByOpen, setReceivedByOpen] = useState(false);
@@ -348,6 +351,98 @@ export default function FeesModule({
       </main>
       <script>window.onload=()=>window.print();</script></body></html>`);
     printWindow.document.close();
+  };
+
+  const printStudentIdCardsA4 = async () => {
+    if (!students.length || idCardBatchPrinting) return;
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      alert('Allow pop-ups to print student ID cards.');
+      return;
+    }
+    setIdCardBatchPrinting(true);
+    try {
+      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[char] || char));
+      const cards = await Promise.all(students.map(async (student) => ({
+        student,
+        qr: await qrToDataURL(student.id, {
+          width: 320,
+          margin: 2,
+          scale: 8,
+          color: { dark: '#17251a', light: '#ffffff' },
+          errorCorrectionLevel: 'H',
+        }),
+      })));
+      const pages: typeof cards[] = [];
+      for (let index = 0; index < cards.length; index += 10) pages.push(cards.slice(index, index + 10));
+      const renderCard = (card: typeof cards[number] | null, side: 'front' | 'back') => {
+        if (!card) return '<div class="blank"></div>';
+        const { student, qr } = card;
+        if (side === 'back') {
+          return `<article class="card back">
+            <div class="back-band"></div>
+            <img class="logo" src="${escapeHtml(logo2)}" alt="">
+            <div class="back-title">STUDENT QR ATTENDANCE</div>
+            <div class="qr-circle"><img class="qr" src="${qr}" alt="Student QR"></div>
+            <div class="back-info">পীর বদরুল ইসলাম সামদানী কমপ্লেক্স, খানকায়ে ফুরফুরা শরীফ, ২ নং ওয়ার্ড, গলাচিপা, পটুয়াখালী<br>মোবাইল: +8801792776433</div>
+          </article>`;
+        }
+        const photo = student.photoUrl || student.photo_url || '';
+        return `<article class="card front">
+          <div class="front-band"></div>
+          <header class="front-title">SAMDANIA TALIMUL ISLAM MADRASAH<small>সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</small></header>
+          <div class="photo-frame">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : ''}</div>
+          <div class="details"><div class="name">${escapeHtml(student.name)}</div>
+            <div><b>ID:</b> ${escapeHtml(student.id)}</div><div><b>Class:</b> ${escapeHtml(student.class)}</div>
+            <div><b>Roll:</b> ${escapeHtml(String(student.roll))}</div>
+          </div>
+          <div class="front-footer">STUDENT / শিক্ষার্থী পরিচয়পত্র</div>
+        </article>`;
+      };
+      const renderPage = (page: typeof cards[number][], side: 'front' | 'back') => {
+        const padded = [...page, ...Array.from({ length: 10 - page.length }, () => null)];
+        const ordered = side === 'back'
+          ? padded.flatMap((_, index) => index % 2 === 0 ? [padded[index + 1], padded[index]] : [])
+          : padded;
+        return `<section class="sheet ${side}">${ordered.map((card) => renderCard(card, side)).join('')}</section>`;
+      };
+
+      printWindow.document.write(`<!doctype html><html><head><title>Student ID Cards - A4</title><style>
+        *{box-sizing:border-box}
+        @page{size:A4 portrait;margin:0}
+        html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#17251a}
+        .sheet{width:210mm;height:297mm;padding:7.5mm 0;display:grid;grid-template-columns:repeat(2,85.6mm);grid-template-rows:repeat(5,54mm);gap:3mm;align-content:center;justify-content:center;page-break-after:always;break-after:page}
+        .card,.blank{position:relative;width:85.6mm;height:54mm;overflow:hidden;border:.25mm solid #17251a;border-radius:3mm}
+        .front{background:#f7bf32}
+        .front-band{position:absolute;left:-15mm;top:-8mm;width:44mm;height:41mm;background:#1c4b78;transform:rotate(-18deg);border-radius:0 0 24mm 0}
+        .front-title{position:absolute;z-index:2;left:4mm;right:4mm;top:2.5mm;text-align:center;font-size:3mm;line-height:1.05;font-weight:900}
+        .front-title small{display:block;margin-top:.7mm;font-size:2mm}
+        .photo-frame{position:absolute;left:6mm;top:17mm;width:26mm;height:30mm;border:1mm solid white;border-radius:3mm;background:#eee;overflow:hidden}
+        .photo{width:100%;height:100%;object-fit:cover}
+        .details{position:absolute;left:36mm;right:3mm;top:17mm;font-size:2.6mm;line-height:1.65}
+        .name{max-width:45mm;margin-bottom:1mm;font-size:3.6mm;font-weight:900;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .details b{color:#1c4b78}
+        .front-footer{position:absolute;left:36mm;bottom:3mm;font-size:1.8mm;font-weight:bold}
+        .back{background:#f8f1de}
+        .back-band{position:absolute;inset:0 0 auto;height:10mm;background:#1c4b78}
+        .logo{position:absolute;z-index:1;left:4mm;top:1.5mm;width:7mm;height:7mm;object-fit:contain}
+        .back-title{position:absolute;right:4mm;top:3mm;color:white;font-size:2.5mm;font-weight:bold}
+        .qr-circle{position:absolute;left:50%;top:14mm;width:31mm;height:31mm;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;padding:2mm;border:1mm solid #17251a;border-radius:50%;background:white}
+        .qr{width:25mm;height:25mm;object-fit:contain;image-rendering:pixelated}
+        .back-info{position:absolute;left:3mm;right:3mm;bottom:2mm;text-align:center;font-size:1.65mm;line-height:1.3}
+        @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
+      </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
+      <script>window.onload=()=>window.print();</script></body></html>`);
+      printWindow.document.close();
+    } catch (error) {
+      printWindow.close();
+      console.error('Could not generate A4 student ID cards.', error);
+      alert('Student ID cards could not be generated. Please try again.');
+    } finally {
+      setIdCardBatchPrinting(false);
+    }
   };
   const [photoUploading, setPhotoUploading] = useState(false);
   const [studentFormData, setStudentFormData] = useState({
@@ -830,6 +925,22 @@ export default function FeesModule({
           </p>
         </div>
 
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <button
+              type="button"
+              onClick={() => { setIdCardPickerSearch(''); setIdCardPickerOpen(true); }}
+              className="w-full rounded-lg border border-[#4a5d4e] bg-white px-4 py-2.5 text-xs font-bold text-[#4a5d4e] transition-all hover:bg-emerald-50 sm:w-auto"
+            >
+              <span className="inline-flex items-center justify-center gap-1.5"><QrCode className="h-4 w-4" /> Student ID Card</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void printStudentIdCardsA4()}
+              disabled={idCardBatchPrinting || students.length === 0}
+              className="w-full rounded-lg border border-[#4a5d4e] bg-[#4a5d4e] px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#3d4d41] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+            >
+              {idCardBatchPrinting ? 'Preparing A4 Cards…' : `Print A4 Cards (${students.length})`}
+            </button>
           {!readOnly && (
             <button
               onClick={handleOpenAddStudent}
@@ -839,6 +950,7 @@ export default function FeesModule({
               Register Student
             </button>
           )}
+          </div>
       </div>
       {smsFeedback && (
         <div className={`flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-xs ${smsFeedback.includes('could not') || smsFeedback.includes('no valid') ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`} role="status">
@@ -2313,6 +2425,46 @@ export default function FeesModule({
         ))}
       </div>,
       document.body
+    )}
+    {idCardPickerOpen && (
+      <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/60 p-4">
+        <section role="dialog" aria-modal="true" aria-label="Select student for ID card" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-[#2c332d]">Student ID Card</h2>
+              <p className="text-xs text-stone-500">Choose a student to view or print their card.</p>
+            </div>
+            <button type="button" onClick={() => setIdCardPickerOpen(false)} className="text-xs font-bold text-stone-500">Close</button>
+          </div>
+          <input
+            type="search"
+            autoFocus
+            value={idCardPickerSearch}
+            onChange={(event) => setIdCardPickerSearch(event.target.value)}
+            placeholder="Search student by name, ID, class or roll..."
+            className="mb-3 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm outline-none focus:border-[#4a5d4e]"
+          />
+          <div className="max-h-72 overflow-y-auto rounded-lg border border-stone-100">
+            {students
+              .filter((student) => `${student.name} ${student.id} ${student.class} ${student.roll}`.toLowerCase().includes(idCardPickerSearch.trim().toLowerCase()))
+              .slice(0, 100)
+              .map((student) => (
+                <button
+                  type="button"
+                  key={student.id}
+                  onClick={() => { setIdCardPickerOpen(false); setIdCardStudent(student); }}
+                  className="flex w-full items-center justify-between border-b border-stone-100 px-3 py-2.5 text-left text-xs last:border-0 hover:bg-emerald-50"
+                >
+                  <span className="font-bold text-[#2c332d]">{student.name}</span>
+                  <span className="text-stone-500">{student.class} · {student.roll} · {student.id}</span>
+                </button>
+              ))}
+            {students.filter((student) => `${student.name} ${student.id} ${student.class} ${student.roll}`.toLowerCase().includes(idCardPickerSearch.trim().toLowerCase())).length === 0 && (
+              <p className="p-4 text-center text-xs text-stone-500">No matching students found.</p>
+            )}
+          </div>
+        </section>
+      </div>
     )}
     {idCardStudent && (
       <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
