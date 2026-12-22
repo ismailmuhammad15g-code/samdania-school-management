@@ -12,7 +12,7 @@
     }
   },
   "crons": [
-    { "path": "/api/attendance?operation=absent", "schedule": "1,6,11,16,21,26,31,36,41,46,51,56 4-17 * * *" }
+    { "path": "/api/attendance?operation=absent", "schedule": "0 17 * * *" }
   ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
