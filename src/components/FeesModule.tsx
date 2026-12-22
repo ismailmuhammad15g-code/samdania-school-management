@@ -9,8 +9,8 @@ import { useLiveStudentSearch } from '../lib/useLiveStudentSearch';
 import { uploadStudentPhoto } from '../lib/imgbb';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
 import logo2 from '../assets/images/logo2.png';
-import idCardFrontTemplate from '../assets/images/id-card-front.jpg';
-import idCardBackTemplate from '../assets/images/id-card-back.jpg';
+const idCardFrontTemplate = '/id-card-bg1.jpg';
+const idCardBackTemplate = '/id-card-bg2.jpg';
 import { 
   Users, 
   Search, 
