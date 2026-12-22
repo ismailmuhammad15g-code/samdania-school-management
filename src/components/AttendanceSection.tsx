@@ -86,6 +86,14 @@ export default function AttendanceSection({ qrSet, todayRecord, onScan }: Attend
             detail: `Scanned code belongs to ${result.qrDate}. Please scan today's QR.`,
             tone: 'amber' as const,
           };
+        case 'wrongtime':
+          return {
+            icon: <AlertTriangle className="h-9 w-9 text-red-600" />,
+            title: 'আপনি সঠিক সময়ে আসুন',
+            sub: 'Allowed time is 15 minutes before or after the schedule',
+            detail: 'Please scan only within the configured arrival or departure window.',
+            tone: 'red' as const,
+          };
         case 'onleave':
           return {
             icon: <CalendarOff className="h-9 w-9 text-amber-600" />,

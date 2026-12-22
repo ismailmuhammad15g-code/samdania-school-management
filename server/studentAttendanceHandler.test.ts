@@ -60,6 +60,18 @@ beforeEach(() => {
       if (key === 'eq.samdani_students') {
         return jsonResponse([{ value: JSON.stringify([STUDENT]) }]);
       }
+      if (key === 'eq.samdani_attendance_policy') {
+        const now = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Dhaka',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date());
+        return jsonResponse([{ value: JSON.stringify({
+          studentArrivalTime: now,
+          studentDepartureTime: now,
+        }) }]);
+      }
       throw new Error(`Unexpected Supabase request: ${url}`);
     }
     return jsonResponse({ error: 0, data: { request_id: 1234 } });

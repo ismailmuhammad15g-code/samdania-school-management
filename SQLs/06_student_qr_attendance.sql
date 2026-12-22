@@ -7,7 +7,7 @@ create table if not exists public.student_attendance (
   attendance_date date not null,
   student_name text not null,
   class_name text not null,
-  status text not null check (status in ('Present', 'Absent')),
+  status text not null check (status in ('Present', 'Absent', 'Not Checked Out')),
   check_in_time timestamptz,
   check_out_time timestamptz,
   absent_sms_sent boolean not null default false,
@@ -21,6 +21,36 @@ create table if not exists public.student_attendance (
 
 create index if not exists student_attendance_date_idx
   on public.student_attendance (attendance_date, status);
+
+alter table public.student_attendance
+  drop constraint if exists student_attendance_status_check;
+alter table public.student_attendance
+  add constraint student_attendance_status_check
+  check (status in ('Present', 'Absent', 'Not Checked Out'));
+
+create or replace function public.close_student_attendance_checkouts(
+  p_attendance_date date
+)
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  affected_rows integer;
+begin
+  update public.student_attendance
+  set status = 'Not Checked Out',
+      updated_at = now()
+  where attendance_date = p_attendance_date
+    and status = 'Present'
+    and check_in_time is not null
+    and check_out_time is null;
+
+  get diagnostics affected_rows = row_count;
+  return affected_rows;
+end;
+$$;
 
 create table if not exists public.student_attendance_absence_runs (
   attendance_date date primary key,

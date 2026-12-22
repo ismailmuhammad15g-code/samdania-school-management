@@ -73,6 +73,29 @@ function bangladeshTime(date = new Date()): string {
   }).format(date);
 }
 
+function dhakaMinutes(date = new Date()): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value || '0');
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value || '0');
+  return hour * 60 + minute;
+}
+
+function parseAttendanceTime(value: unknown, fallback: string): number {
+  const time = typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
+  const [hour, minute] = time.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+function isWithinAttendanceWindow(scannedAt: Date, targetTime: string, toleranceMinutes = 15): boolean {
+  const targetMinutes = parseAttendanceTime(targetTime, targetTime);
+  return Math.abs(dhakaMinutes(scannedAt) - targetMinutes) <= toleranceMinutes;
+}
+
 function validMobileContact(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -127,8 +150,38 @@ async function recordScan(request: Request, client: SupabaseClient): Promise<Res
   const students = await readKv<StoredStudent[]>(client, 'samdani_students', []);
   const student = students.find((item) => item.id === input.studentId);
   if (!student || !isActiveStudent(student)) return json({ message: 'Student was not found or is no longer active.' }, 404);
-
   const scannedAt = new Date();
+  let policy: { studentArrivalTime?: string; studentDepartureTime?: string } = {};
+  try {
+    policy = await readKv<{ studentArrivalTime?: string; studentDepartureTime?: string }>(
+      client,
+      'samdani_attendance_policy',
+      {},
+    );
+  } catch {
+    policy = {};
+  }
+  const attendanceDate = bangladeshDate(scannedAt);
+  let existing: { check_in_time?: string | null; check_out_time?: string | null } | null = null;
+  try {
+    const result = await client
+      .from('student_attendance')
+      .select('check_in_time,check_out_time')
+      .eq('student_id', student.id)
+      .eq('attendance_date', attendanceDate)
+      .maybeSingle();
+    existing = result.data as typeof existing;
+  } catch {
+    existing = null;
+  }
+  const isDeparture = Boolean(existing?.check_in_time && !existing?.check_out_time);
+  const targetTime = isDeparture
+    ? (typeof policy.studentDepartureTime === 'string' ? policy.studentDepartureTime : '14:00')
+    : (typeof policy.studentArrivalTime === 'string' ? policy.studentArrivalTime : '08:00');
+  if (!isWithinAttendanceWindow(scannedAt, targetTime, 15)) {
+    return json({ status: 'wrong_time', message: 'আপনি সঠিক সময়ে আসুন' }, 422);
+  }
+
   const { data, error } = await client.rpc('record_student_attendance_scan', {
     p_student_id: student.id,
     p_attendance_date: bangladeshDate(scannedAt),
@@ -276,6 +329,21 @@ export async function handleStudentAttendanceRequest(request: Request): Promise<
           hourCycle: 'h23',
         }).format(now);
         if (localTime < cutoff) return json({ message: `Attendance cutoff is ${cutoff} Bangladesh time; scheduled run is too early.` }, 409);
+
+        const nightParts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Dhaka',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(now);
+        if (nightParts >= '22:00') {
+          const { data: closedCount, error: closeError } = await client.rpc(
+            'close_student_attendance_checkouts',
+            { p_attendance_date: bangladeshDate(now) },
+          );
+          if (closeError) throw new Error(`Could not close missing student check-outs: ${closeError.message}`);
+          return json({ date: bangladeshDate(now), closedCheckouts: closedCount ?? 0 });
+        }
       }
       return await processAbsences(client, cronAuthorized);
     }

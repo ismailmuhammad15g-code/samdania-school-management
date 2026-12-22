@@ -5,7 +5,7 @@ import QrScanner from './QrScanner';
 import { playBeep, formatAttendanceTime } from '../lib/attendance';
 
 type AttendanceReply = {
-  status: 'checked_in' | 'waiting' | 'checked_out' | 'already_checked_out';
+  status: 'checked_in' | 'waiting' | 'checked_out' | 'already_checked_out' | 'wrong_time';
   checkInTime: string | null;
   checkOutTime: string | null;
   smsError: string | null;
@@ -92,6 +92,7 @@ export default function StudentQrAttendancePage({ account, accountType, onBack }
     waiting: 'Already Checked In (Wait 30 mins for Check-Out)',
     checked_out: 'Checked Out · ছুটি',
     already_checked_out: 'Already Checked Out Today',
+    wrong_time: 'আপনি সঠিক সময়ে আসুন',
   };
   const statusStyle = reply?.status === 'checked_in' || reply?.status === 'checked_out'
     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'

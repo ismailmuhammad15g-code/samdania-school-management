@@ -446,27 +446,54 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
       {!readOnly && (
         <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5 space-y-2">
           <h3 className="text-sm font-bold text-[#2c332d]">Attendance Times (উপস্থিতির সময়)</h3>
-          <p className="text-xs text-stone-500">Configure the teacher arrival label and the daily student absence cut-off.</p>
-          <label className="block max-w-xs text-xs font-semibold text-stone-600">
-            Expected arrival
-            <input
-              type="time"
-              value={attendancePolicy.expectedArrivalTime}
-              onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, expectedArrivalTime: event.target.value })}
-              className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
-            />
-          </label>
-          <label className="block max-w-xs text-xs font-semibold text-stone-600">
-            Student absent cut-off (Bangladesh time)
-            <input
-              type="time"
-              step={300}
-              value={attendancePolicy.studentCutoffTime || '10:00'}
-              onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, studentCutoffTime: event.target.value })}
-              className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
-            />
-          </label>
-          <p className="text-[11px] text-stone-500">The scheduled job checks every five minutes starting at 10:01 AM Bangladesh time. Choose a five-minute interval; it will run at the first scheduled check after this cut-off.</p>
+          <p className="text-xs text-stone-500">ছাত্র ও শিক্ষকদের আসা এবং ছুটির নির্দিষ্ট সময় সেট করুন। নির্ধারিত সময়ের ১৫ মিনিট আগে ও পরে QR স্ক্যান করা যাবে।</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block text-xs font-semibold text-stone-600">
+              শিক্ষার্থীর আসার সময়
+              <input
+                type="time"
+                step={300}
+                value={attendancePolicy.studentArrivalTime || '08:00'}
+                onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, studentArrivalTime: event.target.value })}
+                className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-stone-600">
+              শিক্ষার্থীর ছুটির সময়
+              <input
+                type="time"
+                step={300}
+                value={attendancePolicy.studentDepartureTime || '14:00'}
+                onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, studentDepartureTime: event.target.value })}
+                className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-stone-600">
+              শিক্ষকের আসার সময়
+              <input
+                type="time"
+                step={300}
+                value={attendancePolicy.teacherArrivalTime || attendancePolicy.expectedArrivalTime || '09:00'}
+                onChange={(event) => onUpdateAttendancePolicy({
+                  ...attendancePolicy,
+                  teacherArrivalTime: event.target.value,
+                  expectedArrivalTime: event.target.value,
+                })}
+                className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-stone-600">
+              শিক্ষকের ছুটির সময়
+              <input
+                type="time"
+                step={300}
+                value={attendancePolicy.teacherDepartureTime || '16:00'}
+                onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, teacherDepartureTime: event.target.value })}
+                className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+              />
+            </label>
+          </div>
+          <p className="text-[11px] text-stone-500">নির্ধারিত সময়ের ১৫ মিনিট আগে বা পরে QR স্ক্যান করলে উপস্থিতি গ্রহণ হবে। অন্য সময়ে “আপনি সঠিক সময়ে আসুন” দেখাবে। বাংলাদেশ সময়ের হিসাব ব্যবহৃত হবে।</p>
         </div>
       )}
       {!readOnly && (

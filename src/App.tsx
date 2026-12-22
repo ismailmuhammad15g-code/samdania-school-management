@@ -30,7 +30,7 @@ import { DatabaseOfflineScreen, DatabaseStatusBanner, isDbUnavailable, useDbStat
 import { pushNotification } from './lib/notifications';
 import { getSession, logoutAdmin, setAdminReadOnlyFlag, getAdminReadOnlyFlag, ensureAdminCredentials, getAuthClient } from './lib/auth';
 import { loadSupabaseConfig } from './lib/supabaseConfig';
-import { verifyScanned, generateQRSet, todayISO, classifyArrival, formatAttendanceTime, type AttendanceScanResult } from './lib/attendance';
+import { verifyScanned, generateQRSet, todayISO, classifyArrival, isWithinAttendanceWindow, formatAttendanceTime, type AttendanceScanResult } from './lib/attendance';
 import { clearTeacherPortalSession, createTeacherPortalSession, persistTeacherPortalSession, validateTeacherPortalSession, loadTeacherPortalSession } from './lib/teacherSessions';
 import { clearStaffPortalSession, createStaffPortalSession, persistStaffPortalSession, validateStaffPortalSession, loadStaffPortalSession } from './lib/staffSessions';
 import { getSalaryBalance } from './lib/salary';
@@ -222,7 +222,14 @@ function SchoolApp() {
   // ── TEACHER ATTENDANCE (উপস্থিতি): 12-day QR set + per-day records ──
   const [attendanceQRSet, setAttendanceQRSet] = useState<AttendanceQRSet | null>(null);
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
-  const [attendancePolicy, setAttendancePolicy] = useState<AttendancePolicy>({ expectedArrivalTime: '09:00', studentCutoffTime: '10:00' });
+  const [attendancePolicy, setAttendancePolicy] = useState<AttendancePolicy>({
+    expectedArrivalTime: '09:00',
+    studentCutoffTime: '10:00',
+    studentArrivalTime: '08:00',
+    studentDepartureTime: '14:00',
+    teacherArrivalTime: '09:00',
+    teacherDepartureTime: '16:00',
+  });
   const [studentAttendanceRecords, setStudentAttendanceRecords] = useState<StudentAttendanceRecord[]>([]);
   // Per-teacher salary-reveal preference (persisted so it survives refresh)
   const [salaryVisibleTeachers, setSalaryVisibleTeachers] = useState<string[]>([]);
@@ -401,7 +408,7 @@ function SchoolApp() {
     setAttendanceRecords(load('samdani_attendance_records', []));
     setAttendancePolicy(load<AttendancePolicy>(
       'samdani_attendance_policy',
-      { expectedArrivalTime: '09:00', studentCutoffTime: '10:00' },
+      { expectedArrivalTime: '09:00', studentCutoffTime: '10:00', studentArrivalTime: '08:00', studentDepartureTime: '14:00', teacherArrivalTime: '09:00', teacherDepartureTime: '16:00' },
       (value) => ({
         expectedArrivalTime: typeof value?.expectedArrivalTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.expectedArrivalTime)
           ? value.expectedArrivalTime
@@ -409,6 +416,18 @@ function SchoolApp() {
         studentCutoffTime: typeof value?.studentCutoffTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.studentCutoffTime)
           ? value.studentCutoffTime
           : '10:00',
+        studentArrivalTime: typeof value?.studentArrivalTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.studentArrivalTime)
+          ? value.studentArrivalTime
+          : '08:00',
+        studentDepartureTime: typeof value?.studentDepartureTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.studentDepartureTime)
+          ? value.studentDepartureTime
+          : '14:00',
+        teacherArrivalTime: typeof value?.teacherArrivalTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.teacherArrivalTime)
+          ? value.teacherArrivalTime
+          : typeof value?.expectedArrivalTime === 'string' ? value.expectedArrivalTime : '09:00',
+        teacherDepartureTime: typeof value?.teacherDepartureTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value.teacherDepartureTime)
+          ? value.teacherDepartureTime
+          : '16:00',
       }),
     ));
     setStudentAttendanceRecords(load('samdani_student_attendance_records', [], (v: any[]) =>
@@ -539,7 +558,7 @@ function SchoolApp() {
             student_name: string;
             class_name: string;
             attendance_date: string;
-            status: 'Present' | 'Absent';
+            status: 'Present' | 'Absent' | 'Not Checked Out';
             check_in_time: string | null;
             check_out_time: string | null;
             updated_at: string;
@@ -1507,7 +1526,11 @@ function SchoolApp() {
     const existing = attendanceRecords.find((r) => r.id === id);
     const nowDate = new Date();
     const now = nowDate.toISOString();
-    const arrivalStatus = classifyArrival(nowDate, attendancePolicy.expectedArrivalTime);
+    const targetTime = !existing?.entryTime
+      ? attendancePolicy.teacherArrivalTime || attendancePolicy.expectedArrivalTime || '09:00'
+      : attendancePolicy.teacherDepartureTime || '16:00';
+    if (!isWithinAttendanceWindow(nowDate, targetTime, 15)) return { status: 'wrongtime' };
+    const arrivalStatus = classifyArrival(nowDate, attendancePolicy.teacherArrivalTime || attendancePolicy.expectedArrivalTime || '09:00');
 
     if (!existing) {
       const rec: AttendanceRecord = { id, teacherId, teacherName, date: today, entryTime: now, exitTime: null, arrivalStatus };

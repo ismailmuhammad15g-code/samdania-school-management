@@ -50,6 +50,22 @@ export function classifyArrival(date: Date, expectedArrivalTime: string): 'early
   return arrivalMinutes < expectedMinutes ? 'early' : arrivalMinutes > expectedMinutes ? 'late' : 'on-time';
 }
 
+export function isWithinAttendanceWindow(date: Date, targetTime: string, toleranceMinutes = 15): boolean {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(targetTime);
+  if (!match) return false;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Dhaka',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value || '0');
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value || '0');
+  const scannedMinutes = hour * 60 + minute;
+  const targetMinutes = Number(match[1]) * 60 + Number(match[2]);
+  return Math.abs(scannedMinutes - targetMinutes) <= toleranceMinutes;
+}
+
 // Build the signed, tamper-proof token for a given day in a set.
 function signToken(setId: string, date: string, secret: string): string {
   const payload = `${MAGIC}|${setId}|${date}`;
@@ -137,6 +153,7 @@ export type AttendanceScanResult =
   | { status: 'departed'; time: string }           // second scan → left
   | { status: 'already'; entryTime: string; exitTime: string | null } // already recorded
   | { status: 'wrongday'; qrDate: string }         // QR not for today
+  | { status: 'wrongtime' }                        // outside ±15 minute attendance window
   | { status: 'onleave' }                          // approved leave covers today
   | { status: 'invalid' };                         // forged / unrecognised
 
