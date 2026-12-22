@@ -1556,6 +1556,14 @@ function SchoolApp() {
       return { status: 'arrived', time: now, arrivalStatus };
     }
     if (!existing.exitTime) {
+      const entryAt = new Date(existing.entryTime);
+      if (nowDate.getTime() - entryAt.getTime() < 30 * 60 * 1000) {
+        return {
+          status: 'already',
+          entryTime: existing.entryTime,
+          exitTime: null,
+        };
+      }
       const updated = { ...existing, exitTime: now };
       setAttendanceRecords((prev) => prev.map((r) => (r.id === id ? updated : r)));
       pushNotification({

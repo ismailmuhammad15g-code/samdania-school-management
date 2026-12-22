@@ -100,7 +100,7 @@ export default function StudentQrAttendancePage({ account, accountType, onBack, 
 
   const statusLabels = {
     checked_in: 'Checked In · উপস্থিত',
-    waiting: 'Already Checked In (Wait 30 mins for Check-Out)',
+    waiting: 'হাজিরা ইতিমধ্যে কাউন্ট হয়েছে',
     checked_out: 'Checked Out · ছুটি',
     already_checked_out: 'Already Checked Out Today',
     wrong_time: 'আপনি সঠিক সময়ে আসুন',
