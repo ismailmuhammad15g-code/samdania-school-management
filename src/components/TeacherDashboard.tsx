@@ -471,6 +471,7 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
         {isVerifiedTeacher && !myLeave && (
           <>
             <AttendanceSection qrSet={qrSet} todayRecord={todayRecord} onScan={onScan} isScannerAccount={isScannerAccount} />
+            {isScannerAccount && (
             <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
               <div className="flex flex-col gap-1">
                 <h2 className="text-sm font-serif font-bold text-[#2c332d]">Class Attendance (ক্লাস উপস্থিতি)</h2>
@@ -746,6 +747,7 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
                 );
               })()}
             </div>
+            )}
           </>
         )}
 
