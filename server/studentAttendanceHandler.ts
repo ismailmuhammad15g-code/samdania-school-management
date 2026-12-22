@@ -37,8 +37,8 @@ function env(name: string): string | undefined {
 
 function supabaseClient(): SupabaseClient {
   const url = env('SUPABASE_URL') ?? env('VITE_SUPABASE_URL');
-  const key = env('SUPABASE_SERVICE_ROLE_KEY');
-  if (!url || !key) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the server.');
+  const key = env('SUPABASE_SERVICE_ROLE_KEY') ?? env('SUPABASE_ANON_KEY') ?? env('VITE_SUPABASE_ANON_KEY');
+  if (!url || !key) throw new Error('Set SUPABASE_URL and SUPABASE_ANON_KEY or SUPABASE_SERVICE_ROLE_KEY on the server.');
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 

@@ -52,6 +52,9 @@ begin
 end;
 $$;
 
+grant execute on function public.record_student_attendance_scan(text, date, text, text, timestamptz) to anon, authenticated;
+grant execute on function public.close_student_attendance_checkouts(date) to anon, authenticated, service_role;
+
 create table if not exists public.student_attendance_absence_runs (
   attendance_date date primary key,
   started_at timestamptz not null default now(),
