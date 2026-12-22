@@ -52,6 +52,7 @@ interface SalariesModuleProps {
   onRegisterStaffAccount: (accountId: string, monthlySalary: number) => void;
   onApproveStaffAccount?: (accountId: string) => void;
   onRejectTeacherAccount: (accountId: string, reason: string) => void;
+  onCreateTeacherAccountDirect: (account: Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'> & { baseSalary?: number }) => void;
   teacherRoutines: TeacherRoutine[];
   onAddTeacherRoutine: (entry: Omit<TeacherRoutine, 'id'>) => void;
   onDeleteTeacherRoutine: (id: string) => void;
@@ -61,7 +62,7 @@ interface SalariesModuleProps {
   onDecideTeacherLeave: (id: string, status: 'approved' | 'denied', adminNote?: string) => void;
   onRefreshTeacherLeaves: () => Promise<void>;
   onAdminDeleteTeacher: (teacherId: string) => void;
-  onUpdateTeacherProfile: (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => void;
+  onUpdateTeacherProfile: (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => void;
   attendanceQRSet: AttendanceQRSet | null;
   attendanceRecords: AttendanceRecord[];
   readOnly?: boolean;
@@ -81,6 +82,7 @@ function SalariesModuleContent({
   onRegisterStaffAccount,
   onApproveStaffAccount = () => {},
   onRejectTeacherAccount,
+  onCreateTeacherAccountDirect,
   teacherRoutines,
   onAddTeacherRoutine,
   onDeleteTeacherRoutine,
@@ -98,7 +100,7 @@ function SalariesModuleContent({
 }: SalariesModuleProps) {
   const [activeTab, setActiveTab] = useState<'roster' | 'ledger' | 'unpaid' | 'disburse' | 'pendingreg' | 'teacheroverview' | 'teacherdetails' | 'attendance'>('roster');
   const [profileTeacher, setProfileTeacher] = useState<TeacherAccount | null>(null);
-  const [profileDraft, setProfileDraft] = useState({ fullName: '', designation: '', contact: '', email: '', bio: '', photoUrl: '', baseSalary: '', salaryDue: '' });
+  const [profileDraft, setProfileDraft] = useState({ fullName: '', designation: '', contact: '', email: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', bio: '', photoUrl: '', baseSalary: '', salaryDue: '' });
 
   // Teacher photo lightbox (click any teacher avatar to enlarge)
   const [lightbox, setLightbox] = useState<{ src: string; name: string } | null>(null);
@@ -116,6 +118,18 @@ function SalariesModuleContent({
   // Reject teacher-account registration (with reason)
   const [rejectAccount, setRejectAccount] = useState<TeacherAccount | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [adminTeacherModalOpen, setAdminTeacherModalOpen] = useState(false);
+  const [adminTeacherDraft, setAdminTeacherDraft] = useState({
+    fullName: '',
+    designation: '',
+    bloodGroup: '',
+    fatherName: '',
+    motherName: '',
+    address: '',
+    nidNumber: '',
+    contact: '',
+    baseSalary: '',
+  });
 
   const openRejectModal = (t: TeacherAccount) => {
     setRejectAccount(t);
@@ -145,6 +159,11 @@ function SalariesModuleContent({
       designation: teacher.designation || '',
       contact: teacher.contact || '',
       email: teacher.email || '',
+      bloodGroup: teacher.bloodGroup || '',
+      fatherName: teacher.fatherName || '',
+      motherName: teacher.motherName || '',
+      address: teacher.address || '',
+      nidNumber: teacher.nidNumber || '',
       bio: teacher.bio || '',
       photoUrl: teacher.photoUrl || '',
       baseSalary: String(rosterEntry?.baseSalary ?? 0),
@@ -155,8 +174,8 @@ function SalariesModuleContent({
   };
 
   const saveTeacherProfile = () => {
-    if (!profileTeacher || !profileDraft.fullName.trim() || !profileDraft.email.trim()) {
-      alert('Teacher name and email are required.');
+    if (!profileTeacher || !profileDraft.fullName.trim()) {
+      alert('Teacher name is required.');
       return;
     }
     const rosterEntry = teachersStaff.find((staff) =>
@@ -526,6 +545,18 @@ function SalariesModuleContent({
       {/* ===== TAB 1: ROSTER ===== */}
       {activeTab === 'roster' && (
         <div className="space-y-4">
+          {!readOnly && !staffOnly && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setAdminTeacherModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#4a5d4e] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#3d4d41]"
+              >
+                <UserPlus className="h-4 w-4" />
+                শিক্ষক রেজিস্টার করুন
+              </button>
+            </div>
+          )}
           <div className="relative w-full">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-400" />
             <input
@@ -960,6 +991,11 @@ function SalariesModuleContent({
                         {a.contact}
                       </p>
                     )}
+                    {a.bloodGroup && <p className="text-[11px] text-stone-400">রক্তের গ্রুপ: {a.bloodGroup}</p>}
+                    {a.fatherName && <p className="text-[11px] text-stone-400">পিতার নাম: {a.fatherName}</p>}
+                    {a.motherName && <p className="text-[11px] text-stone-400">মাতার নাম: {a.motherName}</p>}
+                    {a.address && <p className="text-[11px] text-stone-400">ঠিকানা: {a.address}</p>}
+                    {a.nidNumber && <p className="text-[11px] text-stone-400">পরিচয়পত্র নং: {a.nidNumber}</p>}
                     <p className="text-[11px] text-stone-500">
                       Class Routines: <span className="font-bold text-[#4a5d4e]">{rCount}</span>
                     </p>
@@ -1795,6 +1831,11 @@ function SalariesModuleContent({
             <label className="text-xs font-bold">Designation<input value={profileDraft.designation} onChange={(e) => setProfileDraft({ ...profileDraft, designation: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
             <label className="text-xs font-bold">Phone Number<input type="tel" value={profileDraft.contact} onChange={(e) => setProfileDraft({ ...profileDraft, contact: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
             <label className="text-xs font-bold">Email<input type="email" value={profileDraft.email} onChange={(e) => setProfileDraft({ ...profileDraft, email: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <label className="text-xs font-bold">রক্তের গ্রুপ (অপশনাল)<input value={profileDraft.bloodGroup} onChange={(e) => setProfileDraft({ ...profileDraft, bloodGroup: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <label className="text-xs font-bold">পিতার নাম<input value={profileDraft.fatherName} onChange={(e) => setProfileDraft({ ...profileDraft, fatherName: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <label className="text-xs font-bold">মাতার নাম<input value={profileDraft.motherName} onChange={(e) => setProfileDraft({ ...profileDraft, motherName: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <label className="text-xs font-bold">পরিচয়পত্র নং<input value={profileDraft.nidNumber} onChange={(e) => setProfileDraft({ ...profileDraft, nidNumber: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <label className="text-xs font-bold sm:col-span-2">ঠিকানা<input value={profileDraft.address} onChange={(e) => setProfileDraft({ ...profileDraft, address: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
             <label className="text-xs font-bold">Running Salary (মাসিক বেতন)<input type="text" inputMode="decimal" value={profileDraft.baseSalary} onChange={(e) => setProfileDraft({ ...profileDraft, baseSalary: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
             <label className="text-xs font-bold">Due Salary (বর্তমান বকেয়া)<input type="text" inputMode="decimal" value={profileDraft.salaryDue} onChange={(e) => setProfileDraft({ ...profileDraft, salaryDue: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /><span className="block text-[10px] font-normal text-stone-500 mt-1">Set the teacher's current total unpaid balance. The running salary continues accruing each month.</span></label>
             <label className="text-xs font-bold sm:col-span-2">Profile Image Link<input type="url" value={profileDraft.photoUrl} onChange={(e) => setProfileDraft({ ...profileDraft, photoUrl: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
@@ -1802,6 +1843,72 @@ function SalariesModuleContent({
           </div>
           <div className="flex justify-end gap-2"><button onClick={() => setProfileTeacher(null)} className="border rounded-lg px-4 py-2 text-xs font-bold">Cancel</button><button onClick={saveTeacherProfile} className="bg-[#4a5d4e] text-white rounded-lg px-4 py-2 text-xs font-bold">Save Teacher Profile</button></div>
         </div>
+      </div>
+    )}
+
+    {adminTeacherModalOpen && (
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
+        <section className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200 bg-white shadow-2xl">
+          <header className="flex items-center justify-between border-b border-stone-100 px-5 py-4">
+            <h3 className="flex items-center gap-2 text-sm font-bold text-[#2c332d]"><UserPlus className="h-4 w-4" />শিক্ষক রেজিস্টার করুন</h3>
+            <button type="button" onClick={() => setAdminTeacherModalOpen(false)} className="text-stone-400 hover:text-stone-700"><X className="h-5 w-5" /></button>
+          </header>
+          <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
+            {[
+              ['fullName', 'নাম *'],
+              ['designation', 'পদবি *'],
+              ['bloodGroup', 'রক্তের গ্রুপ (অপশনাল)'],
+              ['fatherName', 'পিতার নাম'],
+              ['motherName', 'মাতার নাম'],
+              ['address', 'ঠিকানা'],
+              ['nidNumber', 'পরিচয়পত্র নং'],
+              ['contact', 'মোবাইল'],
+              ['baseSalary', 'মাসিক বেতন'],
+            ].map(([field, label]) => (
+              <label key={field} className={field === 'address' ? 'sm:col-span-2 text-xs font-semibold text-stone-600' : 'text-xs font-semibold text-stone-600'}>
+                {label}
+                <input
+                  type={field === 'baseSalary' ? 'number' : 'text'}
+                  value={adminTeacherDraft[field as keyof typeof adminTeacherDraft]}
+                  onChange={(event) => setAdminTeacherDraft((draft) => ({ ...draft, [field]: event.target.value }))}
+                  className="mt-1 w-full rounded-lg border border-stone-200 px-3 py-2 text-sm font-normal outline-none focus:border-[#4a5d4e]"
+                />
+              </label>
+            ))}
+          </div>
+          <footer className="flex justify-end gap-2 border-t border-stone-100 px-5 py-4">
+            <button type="button" onClick={() => setAdminTeacherModalOpen(false)} className="rounded-lg border border-stone-200 px-4 py-2 text-xs font-bold text-stone-600">বাতিল</button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!adminTeacherDraft.fullName.trim() || !adminTeacherDraft.designation.trim()) {
+                  alert('নাম ও পদবি প্রয়োজন।');
+                  return;
+                }
+                onCreateTeacherAccountDirect({
+                  fullName: adminTeacherDraft.fullName.trim(),
+                  designation: adminTeacherDraft.designation.trim(),
+                  bloodGroup: adminTeacherDraft.bloodGroup.trim() || undefined,
+                  fatherName: adminTeacherDraft.fatherName.trim() || undefined,
+                  motherName: adminTeacherDraft.motherName.trim() || undefined,
+                  address: adminTeacherDraft.address.trim() || undefined,
+                  nidNumber: adminTeacherDraft.nidNumber.trim() || undefined,
+                  contact: adminTeacherDraft.contact.trim(),
+                  email: '',
+                  password: '',
+                  bio: '',
+                  photoUrl: '',
+                  baseSalary: parseNumberWithBengaliSupport(adminTeacherDraft.baseSalary) || undefined,
+                } as Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'> & { baseSalary?: number });
+                setAdminTeacherDraft({ fullName: '', designation: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', contact: '', baseSalary: '' });
+                setAdminTeacherModalOpen(false);
+              }}
+              className="rounded-lg bg-[#4a5d4e] px-4 py-2 text-xs font-bold text-white"
+            >
+              শিক্ষক সংরক্ষণ করুন
+            </button>
+          </footer>
+        </section>
       </div>
     )}
 

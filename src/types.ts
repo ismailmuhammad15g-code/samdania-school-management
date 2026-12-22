@@ -110,6 +110,11 @@ export interface TeacherAccount {
   designation: string;
   email: string;
   contact?: string;
+  bloodGroup?: string;
+  fatherName?: string;
+  motherName?: string;
+  address?: string;
+  nidNumber?: string;
   password: string;
   bio: string;
   registered: boolean;

@@ -1141,6 +1141,40 @@ function SchoolApp() {
     return newAccount;
   };
 
+  const handleCreateTeacherDirect = (
+    acc: Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'> & { baseSalary?: number },
+  ) => {
+    const id = `STF-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const account: TeacherAccount = {
+      ...acc,
+      id,
+      email: acc.email || '',
+      password: acc.password || '',
+      registered: true,
+      status: 'verified',
+      createdAt: new Date().toISOString(),
+    };
+    setTeacherAccounts((prev) => [...prev, account]);
+    dbSet('samdani_teacher_accounts', [...teacherAccounts, account]);
+    setTeachersStaff((prev) => [...prev, {
+      id,
+      name: acc.fullName,
+      role: 'Teacher',
+      designation: acc.designation,
+      baseSalary: acc.baseSalary || 0,
+      salaryDueAdjustment: 0,
+      contact: acc.contact || '',
+      email: acc.email || '',
+      bio: acc.bio || '',
+      joinedAt: new Date().toISOString(),
+    } as TeacherStaff]);
+    pushNotification({
+      type: 'teacher',
+      title: 'Teacher registered',
+      message: `${acc.fullName} has been added directly by the admin.`,
+    });
+  };
+
   const handleTeacherLogin = (session: TeacherPortalSession) => {
     // Look up from the live db as well: handleCreateTeacherAccount writes the
     // new account to the db synchronously, but React state re-render is async,
@@ -1370,7 +1404,7 @@ function SchoolApp() {
     setTeacherAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
   };
 
-  const handleUpdateTeacherProfile = (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => {
+  const handleUpdateTeacherProfile = (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => {
     const account = teacherAccounts.find((item) => item.id === accountId);
     setTeacherAccounts((prev) => prev.map((item) => item.id === accountId ? {
       ...item,
@@ -1378,6 +1412,11 @@ function SchoolApp() {
       designation: patch.designation,
       contact: patch.contact,
       email: patch.email,
+      bloodGroup: patch.bloodGroup,
+      fatherName: patch.fatherName,
+      motherName: patch.motherName,
+      address: patch.address,
+      nidNumber: patch.nidNumber,
       bio: patch.bio,
       photoUrl: patch.photoUrl,
     } : item));
@@ -2245,6 +2284,7 @@ function SchoolApp() {
             onRegisterTeacherAccount={handleRegisterTeacherAccount}
             onRegisterStaffAccount={handleRegisterStaffAccount}
             onRejectTeacherAccount={handleRejectTeacherAccount}
+            onCreateTeacherAccountDirect={handleCreateTeacherDirect}
             onAddTeacherRoutine={handleAddTeacherRoutine}
             onDeleteTeacherRoutine={handleDeleteTeacherRoutine}
             teacherLeaves={teacherLeaves}
@@ -2274,6 +2314,7 @@ function SchoolApp() {
             onRegisterTeacherAccount={handleRegisterTeacherAccount}
             onRegisterStaffAccount={handleRegisterStaffAccount}
             onRejectTeacherAccount={handleRejectTeacherAccount}
+            onCreateTeacherAccountDirect={handleCreateTeacherDirect}
             onAddTeacherRoutine={handleAddTeacherRoutine}
             onDeleteTeacherRoutine={handleDeleteTeacherRoutine}
             teacherLeaves={teacherLeaves}
