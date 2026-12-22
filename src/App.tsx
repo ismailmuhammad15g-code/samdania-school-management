@@ -1122,8 +1122,14 @@ function SchoolApp() {
 
   // ── TEACHER PORTAL (onboarding) handlers ──
   const handleCreateTeacherAccount = (acc: Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'>): TeacherAccount => {
+    const numericIds = teacherAccounts
+      .map((account) => /^STM-(\d+)$/.exec(account.id))
+      .filter((match): match is RegExpExecArray => Boolean(match))
+      .map((match) => Number(match[1]));
+    const nextId = `STM-${Math.max(1000, ...numericIds) + 1}`;
     const newAccount: TeacherAccount = {
       ...acc,
+      id: nextId,
       registered: false,
       status: 'unverified',
       createdAt: new Date().toISOString(),
@@ -1144,10 +1150,15 @@ function SchoolApp() {
   const handleCreateTeacherDirect = (
     acc: Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'> & { baseSalary?: number },
   ) => {
-    const id = `STF-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const numericIds = teacherAccounts
+      .map((account) => /^STM-(\d+)$/.exec(account.id))
+      .filter((match): match is RegExpExecArray => Boolean(match))
+      .map((match) => Number(match[1]));
+    const id = `STM-${Math.max(1000, ...numericIds) + 1}`;
     const account: TeacherAccount = {
       ...acc,
       id,
+      role: acc.role || acc.designation,
       email: acc.email || '',
       password: acc.password || '',
       registered: true,

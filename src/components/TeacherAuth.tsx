@@ -18,6 +18,7 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const [loginId, setLoginId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -41,14 +42,19 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (!email || !password) {
-      setError('Please enter both email and password.');
+    if (!loginId.trim()) {
+      setError('শিক্ষক আইডি দিন।');
       return;
     }
     setLoading(true);
     setTimeout(() => {
-      const match = accounts.find(
-        (a) => a.email.toLowerCase() === email.trim().toLowerCase() && a.password === password
+      const normalized = loginId.trim().toUpperCase();
+      const match = accounts.find((a) =>
+        a.id.toUpperCase() === normalized
+          ? !a.password || a.password === password
+          : password
+            ? a.email.toLowerCase() === loginId.trim().toLowerCase() && a.password === password
+            : false
       );
       if (!match) {
         setLoading(false);
@@ -112,14 +118,6 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
           >
             <LogIn className="h-4 w-4" /> Login
           </button>
-          <button
-            onClick={() => { setMode('create'); setError(''); }}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              mode === 'create' ? 'bg-[#4a5d4e] text-white shadow' : 'text-stone-200 hover:text-white'
-            }`}
-          >
-            <UserPlus className="h-4 w-4" /> Create Account
-          </button>
         </div>
 
         {/* Card */}
@@ -133,31 +131,17 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
 
           {mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-3.5">
-              <p className="text-sm font-bold text-[#2c332d] mb-1">Sign in to your account</p>
+              <p className="text-sm font-bold text-[#2c332d] mb-1">শিক্ষক আইডি দিয়ে প্রবেশ করুন</p>
               <div>
-                <label className="block text-[11px] font-bold text-stone-700 mb-1">Email (ইমেইল)</label>
+                <label className="block text-[11px] font-bold text-stone-700 mb-1">শিক্ষক আইডি</label>
                 <div className="relative">
-                  <Mail className="absolute left-2.5 top-2.5 h-4 w-4 text-stone-400" />
+                  <User className="absolute left-2.5 top-2.5 h-4 w-4 text-stone-400" />
                   <input
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="teacher@example.com"
-                    className="w-full bg-stone-50 border border-stone-200 rounded-lg text-sm pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#4a5d4e]"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-stone-700 mb-1">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-2.5 top-2.5 h-4 w-4 text-stone-400" />
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••"
+                    type="text"
+                    autoComplete="username"
+                    value={loginId}
+                    onChange={(e) => setLoginId(e.target.value)}
+                    placeholder="STM-1001"
                     className="w-full bg-stone-50 border border-stone-200 rounded-lg text-sm pl-9 pr-3 py-2.5 focus:outline-none focus:border-[#4a5d4e]"
                   />
                 </div>
@@ -170,12 +154,6 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
                 {loading ? 'Signing in...' : 'Login'}
               </button>
-              <p className="text-center text-[11px] text-stone-500">
-                New here?{' '}
-                <button type="button" onClick={() => { setMode('create'); setError(''); }} className="text-[#4a5d4e] font-bold cursor-pointer">
-                  Create an account
-                </button>
-              </p>
             </form>
           ) : (
             <form onSubmit={handleCreate} className="space-y-3.5">
