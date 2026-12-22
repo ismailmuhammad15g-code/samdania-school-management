@@ -319,10 +319,13 @@ export default function FeesModule({
       .sheet{display:flex;flex-wrap:wrap;gap:8mm;align-items:flex-start;justify-content:center}
       .card{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
       .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-      .photo-circle{position:absolute;z-index:2;left:50%;top:25.5%;width:43.5mm;height:43.5mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+      .photo-circle{position:absolute;z-index:2;left:50%;top:38.6%;width:39.8mm;height:39.8mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
       .photo-circle img{width:100%;height:100%;object-fit:cover}
-      .details{position:absolute;z-index:2;left:10mm;right:10mm;bottom:13mm;text-align:center;font-size:3.2mm;line-height:1.5;font-weight:800;color:#17251a}
-      .details .name{font-size:4.2mm;font-weight:900;margin-bottom:1mm}
+      .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:50.7%;height:7.1%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm;font-size:4.3mm;line-height:1.15;font-weight:900;color:#17251a}
+      .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:59.5%;height:18.7%;padding:2.2mm 3mm;font-size:2.25mm;line-height:1.55;font-weight:800;color:#17251a}
+      .info-top{display:flex;justify-content:space-between;gap:2mm}
+      .info-left{margin-top:1.2mm}
+      .info-row{display:block}
       .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:31mm;height:31mm;transform:translate(-50%,-50%);background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
       @media print{body{padding:4mm}.sheet{gap:4mm}.card{break-inside:avoid}}
@@ -330,7 +333,16 @@ export default function FeesModule({
       <article class="card">
         <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
         <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
-        <div class="details"><div class="name">${escapeHtml(student.name)}</div><div>ID: ${escapeHtml(student.id)} · Class: ${escapeHtml(student.class)} · Roll: ${escapeHtml(String(student.roll))}</div></div>
+        <div class="name-box">${escapeHtml(student.name)}</div>
+        <div class="info-box">
+          <div class="info-top"><span>শিক্ষার্থী আইডি: ${escapeHtml(student.id)}</span><span>শ্রেণি: ${escapeHtml(student.class)}</span></div>
+          <div class="info-left">
+            <span class="info-row">রোল: ${escapeHtml(String(student.roll))}</span>
+            <span class="info-row">পিতা: ${escapeHtml(student.fatherName || '—')}</span>
+            <span class="info-row">মাতা: ${escapeHtml(student.motherName || '—')}</span>
+            <span class="info-row">মোবাইল: ${escapeHtml(student.contact || '—')}</span>
+          </div>
+        </div>
       </article>
       <article class="card">
         <img class="template" src="${escapeHtml(idCardBackTemplate)}" alt="">
@@ -378,7 +390,16 @@ export default function FeesModule({
         return `<article class="card front">
           <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
           <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
-          <div class="details"><div class="name">${escapeHtml(student.name)}</div><div>ID: ${escapeHtml(student.id)} · Class: ${escapeHtml(student.class)} · Roll: ${escapeHtml(String(student.roll))}</div></div>
+          <div class="name-box">${escapeHtml(student.name)}</div>
+          <div class="info-box">
+            <div class="info-top"><span>শিক্ষার্থী আইডি: ${escapeHtml(student.id)}</span><span>শ্রেণি: ${escapeHtml(student.class)}</span></div>
+            <div class="info-left">
+              <span class="info-row">রোল: ${escapeHtml(String(student.roll))}</span>
+              <span class="info-row">পিতা: ${escapeHtml(student.fatherName || '—')}</span>
+              <span class="info-row">মাতা: ${escapeHtml(student.motherName || '—')}</span>
+              <span class="info-row">মোবাইল: ${escapeHtml(student.contact || '—')}</span>
+            </div>
+          </div>
         </article>`;
       };
       const renderPage = (page: typeof cards[number][], side: 'front' | 'back') => {
@@ -396,10 +417,13 @@ export default function FeesModule({
         .sheet{width:210mm;height:297mm;padding:2mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,97.4mm);gap:0 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
         .card,.blank{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
         .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-        .photo-circle{position:absolute;z-index:2;left:50%;top:25.5%;width:43.5mm;height:43.5mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+        .photo-circle{position:absolute;z-index:2;left:50%;top:38.6%;width:39.8mm;height:39.8mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
         .photo-circle img{width:100%;height:100%;object-fit:cover}
-        .details{position:absolute;z-index:2;left:8mm;right:8mm;bottom:13mm;text-align:center;font-size:2.5mm;line-height:1.45;font-weight:800;color:#17251a}
-        .details .name{font-size:3.4mm;font-weight:900;margin-bottom:.8mm}
+        .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:50.7%;height:7.1%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8mm;font-size:3.4mm;line-height:1.15;font-weight:900;color:#17251a}
+        .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:59.5%;height:18.7%;padding:1.5mm 2.2mm;font-size:1.75mm;line-height:1.55;font-weight:800;color:#17251a}
+        .info-top{display:flex;justify-content:space-between;gap:1.5mm}
+        .info-left{margin-top:.8mm}
+        .info-row{display:block}
         .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:29mm;height:29mm;transform:translate(-50%,-50%);background:#fff;padding:1.2mm;display:flex;align-items:center;justify-content:center}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
         @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
@@ -2450,14 +2474,23 @@ export default function FeesModule({
           <div className="grid grid-cols-2 gap-3">
             <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardFrontTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-1/2 top-[25.5%] z-10 h-[43.5%] w-[43.5%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white">
+              <div className="absolute left-1/2 top-[38.6%] z-10 h-[40.8%] w-[40.8%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white">
                 {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
                   <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-full w-full object-cover" />
                 ) : null}
               </div>
-              <div className="absolute bottom-[13%] left-[10%] right-[10%] z-10 text-center text-[7px] leading-[1.5] font-bold text-[#17251a]">
-                <p className="mb-0.5 text-[9px] font-black uppercase">{idCardStudent.name}</p>
-                <p>ID: {idCardStudent.id} · Class: {idCardStudent.class} · Roll: {idCardStudent.roll}</p>
+              <div className="absolute left-[12.8%] right-[12.8%] top-[50.7%] z-10 flex h-[7.1%] items-center justify-center px-2 text-center text-[10px] font-black leading-tight text-[#17251a]">
+                {idCardStudent.name}
+              </div>
+              <div className="absolute left-[12.8%] right-[12.8%] top-[59.5%] z-10 h-[18.7%] px-2 py-1.5 text-[6px] leading-[1.45] font-bold text-[#17251a]">
+                <div className="flex justify-between gap-1">
+                  <span>শিক্ষার্থী আইডি: {idCardStudent.id}</span>
+                  <span>শ্রেণি: {idCardStudent.class}</span>
+                </div>
+                <p className="mt-0.5">রোল: {idCardStudent.roll}</p>
+                <p>পিতা: {idCardStudent.fatherName || '—'}</p>
+                <p>মাতা: {idCardStudent.motherName || '—'}</p>
+                <p>মোবাইল: {idCardStudent.contact || '—'}</p>
               </div>
             </article>
             <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
