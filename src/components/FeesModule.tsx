@@ -9,8 +9,8 @@ import { useLiveStudentSearch } from '../lib/useLiveStudentSearch';
 import { uploadStudentPhoto } from '../lib/imgbb';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
 import logo2 from '../assets/images/logo2.png';
-const idCardFrontTemplate = '/id-card-bg1.jpg';
-const idCardBackTemplate = '/id-card-bg2.jpg';
+const idCardFrontTemplate = '/front-bg.jpg';
+const idCardBackTemplate = '/back-bg.jpg';
 import { 
   Users, 
   Search, 
@@ -317,21 +317,21 @@ export default function FeesModule({
     printWindow.document.write(`<!doctype html><html><head><title>Student ID Card</title><style>
       *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:8mm;color:#17251a}
       .sheet{display:flex;flex-wrap:wrap;gap:8mm;align-items:flex-start;justify-content:center}
-      .card{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
-      .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-      .photo-circle{position:absolute;z-index:2;left:50%;top:34.2%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
-      .photo-circle img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
-      .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:44.8%;height:6.5%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm;font-size:4.1mm;line-height:1.15;font-weight:900;color:#17251a}
-      .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:53.8%;height:26.5%;padding:2.2mm 3mm;font-size:2.25mm;line-height:1.55;font-weight:800;color:#17251a;text-align:left}
-      .info-row{display:block;margin-top:1.1mm}
-      .back-qr{position:absolute;z-index:3;left:50%;top:50.5%;width:34.5%;aspect-ratio:1;transform:translate(-50%,-50%);background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      .card{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff}
+      .template{position:absolute;inset:0;width:100%;height:100%;background-size:100% 100%;object-fit:fill}
+      .photo-circle{position:absolute;z-index:2;left:50%;top:21.5%;width:38%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
+      .photo-circle img{width:100%;height:100%;object-fit:cover}
+      .name-box{position:absolute;z-index:2;left:5%;top:55%;width:90%;height:5.5%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.5mm;font-size:4.1mm;line-height:1.15;font-weight:900;color:#17251a}
+      .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:2.25mm;line-height:1.6;font-weight:800;color:#17251a;text-align:left}
+      .info-row{display:block}
+      .back-qr{position:absolute;z-index:3;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-      @media print{body{padding:4mm}.sheet{gap:4mm}.card{break-inside:avoid}}
+      @media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{padding:4mm}.sheet{gap:4mm}.card{width:54mm;height:86mm;break-inside:avoid}}
     </style></head><body><main class="sheet">
       <article class="card">
         <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
         <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
-        <div class="name-box">${escapeHtml(student.name)}</div>
+        <div class="name-box">নাম: ${escapeHtml(student.name)}</div>
         <div class="info-box">
           <span class="info-row">শিক্ষার্থী আইডি: ${escapeHtml(student.id)}</span>
           <span class="info-row">শ্রেণি: ${escapeHtml(student.class)}</span>
@@ -387,7 +387,7 @@ export default function FeesModule({
         return `<article class="card front">
           <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
           <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
-          <div class="name-box">${escapeHtml(student.name)}</div>
+          <div class="name-box">নাম: ${escapeHtml(student.name)}</div>
           <div class="info-box">
             <span class="info-row">শিক্ষার্থী আইডি: ${escapeHtml(student.id)}</span>
             <span class="info-row">শ্রেণি: ${escapeHtml(student.class)}</span>
@@ -410,17 +410,17 @@ export default function FeesModule({
         *{box-sizing:border-box}
         @page{size:A4 portrait;margin:0}
         html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#17251a}
-        .sheet{width:210mm;height:297mm;padding:2mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,97.4mm);gap:0 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
-        .card,.blank{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
-        .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-        .photo-circle{position:absolute;z-index:2;left:50%;top:34.2%;width:58%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
+        .sheet{width:210mm;height:297mm;padding:5mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,86mm);gap:3mm 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
+        .card,.blank{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff}
+        .template{position:absolute;inset:0;width:100%;height:100%;background-size:100% 100%;object-fit:fill}
+        .photo-circle{position:absolute;z-index:2;left:50%;top:21.5%;width:38%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
         .photo-circle img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
-        .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:44.8%;height:6.5%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8mm;font-size:3.4mm;line-height:1.15;font-weight:900;color:#17251a}
-        .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:53.8%;height:26.5%;padding:1.5mm 2.2mm;font-size:1.75mm;line-height:1.55;font-weight:800;color:#17251a;text-align:left}
-        .info-row{display:block;margin-top:.8mm}
-        .back-qr{position:absolute;z-index:3;left:50%;top:50.5%;width:34.5%;aspect-ratio:1;transform:translate(-50%,-50%);background:#fff;padding:1.2mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+        .name-box{position:absolute;z-index:2;left:5%;top:55%;width:90%;height:5.5%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8mm;font-size:3.4mm;line-height:1.15;font-weight:900;color:#17251a}
+        .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:1.75mm;line-height:1.6;font-weight:800;color:#17251a;text-align:left}
+        .info-row{display:block}
+        .back-qr{position:absolute;z-index:3;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);background:#fff;padding:1.2mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-        @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
+        @media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet:last-child{page-break-after:auto;break-after:auto}.card{width:54mm;height:86mm}}
       </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
       <script>window.onload=()=>window.print();</script></body></html>`);
       printWindow.document.close();
@@ -2466,17 +2466,17 @@ export default function FeesModule({
           </div>
           {idCardQrError && <p role="alert" className="mb-3 text-xs text-red-700">{idCardQrError}</p>}
           <div className="grid grid-cols-2 gap-3">
-            <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
+            <article className="relative aspect-[320/510] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardFrontTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-1/2 top-[34.2%] z-10 aspect-square w-[58%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white [clip-path:circle(50%)]">
+              <div className="absolute left-1/2 top-[21.5%] z-10 aspect-square w-[38%] -translate-x-1/2 overflow-hidden rounded-full bg-white [clip-path:circle(50%)]">
                 {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
                   <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-full w-full object-cover object-[center_20%]" />
                 ) : null}
               </div>
-              <div className="absolute left-[12.8%] right-[12.8%] top-[44.8%] z-10 flex h-[6.5%] items-center justify-center px-2 text-center text-[10px] font-black leading-tight text-[#17251a]">
-                {idCardStudent.name}
+              <div className="absolute left-[5%] top-[55%] z-10 flex h-[5.5%] w-[90%] items-center justify-center px-2 text-center text-[10px] font-black leading-tight text-[#17251a]">
+                নাম: {idCardStudent.name}
               </div>
-              <div className="absolute left-[12.8%] right-[12.8%] top-[53.8%] z-10 h-[26.5%] px-2 py-1.5 text-[6px] leading-[1.45] font-bold text-[#17251a]">
+              <div className="absolute left-[10%] top-[63%] z-10 w-[80%] px-0 py-0 text-[6px] leading-[1.6] font-bold text-[#17251a]">
                 <p>শিক্ষার্থী আইডি: {idCardStudent.id}</p>
                 <p>শ্রেণি: {idCardStudent.class}</p>
                 <p>রোল: {idCardStudent.roll}</p>
@@ -2485,9 +2485,9 @@ export default function FeesModule({
                 <p>মোবাইল: {idCardStudent.contact || '—'}</p>
               </div>
             </article>
-            <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
+            <article className="relative aspect-[320/510] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-1/2 top-[50.5%] z-10 flex aspect-square w-[34.5%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden bg-white p-1">
+              <div className="absolute left-1/2 top-[64.5%] z-10 flex aspect-square w-[31%] -translate-x-1/2 items-center justify-center overflow-hidden bg-white p-1">
                 {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-full bg-stone-100" />}
               </div>
             </article>
