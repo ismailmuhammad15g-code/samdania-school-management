@@ -315,7 +315,10 @@ export default function FeesModule({
       return;
     }
     printWindow.document.write(`<!doctype html><html><head><title>Student ID Card</title><style>
-      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:8mm;color:#17251a}
+      @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:normal;font-display:block}
+      @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:bold;font-display:block}
+      *{box-sizing:border-box}body{font-family:'SolaimanLipi','Kalpurush',sans-serif;margin:0;padding:8mm;color:#17251a}
+      .card,.name-box,.info-box,.photo-circle,.back-qr{font-family:'SolaimanLipi','Kalpurush',sans-serif}
       .sheet{display:flex;flex-wrap:wrap;gap:8mm;align-items:flex-start;justify-content:center}
       .card{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff}
       .template{position:absolute;inset:0;width:100%;height:100%;background-size:100% 100%;object-fit:fill}
@@ -326,7 +329,7 @@ export default function FeesModule({
       .info-row{display:block}
       .back-qr{position:absolute;z-index:10;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);margin:0;display:block;background:#fff;padding:1.5mm;overflow:hidden}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-      @media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{padding:4mm}.sheet{gap:4mm}.card{width:54mm;height:86mm;break-inside:avoid}}
+      @media print{@page{size:A4 portrait;margin:10mm}html,body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{padding:0}.sheet{gap:4mm}.card{width:54mm;height:86mm;break-inside:avoid;page-break-inside:avoid}}
     </style></head><body><main class="sheet">
       <article class="card">
         <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
@@ -373,7 +376,7 @@ export default function FeesModule({
         }),
       })));
       const pages: typeof cards[] = [];
-      for (let index = 0; index < cards.length; index += 6) pages.push(cards.slice(index, index + 6));
+      for (let index = 0; index < cards.length; index += 9) pages.push(cards.slice(index, index + 9));
       const renderCard = (card: typeof cards[number] | null, side: 'front' | 'back') => {
         if (!card) return '<div class="blank"></div>';
         const { student, qr } = card;
@@ -399,19 +402,24 @@ export default function FeesModule({
         </article>`;
       };
       const renderPage = (page: typeof cards[number][], side: 'front' | 'back') => {
-        const padded = [...page, ...Array.from({ length: 6 - page.length }, () => null)];
+        const padded = [...page, ...Array.from({ length: 9 - page.length }, () => null)];
         const ordered = side === 'back'
-          ? padded.flatMap((_, index) => index % 2 === 0 ? [padded[index + 1], padded[index]] : [])
+          ? padded.flatMap((_, index) => index % 3 === 0
+              ? [padded[index + 2], padded[index + 1], padded[index]]
+              : [])
           : padded;
         return `<section class="sheet ${side}">${ordered.map((card) => renderCard(card, side)).join('')}</section>`;
       };
 
       printWindow.document.write(`<!doctype html><html><head><title>Student ID Cards - A4</title><style>
+        @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:normal;font-display:block}
+        @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:bold;font-display:block}
         *{box-sizing:border-box}
-        @page{size:A4 portrait;margin:0}
-        html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#17251a}
-        .sheet{width:210mm;height:297mm;padding:5mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,86mm);gap:3mm 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
-        .card,.blank{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff}
+        @page{size:A4 portrait;margin:10mm}
+        html,body{margin:0;padding:0;font-family:'SolaimanLipi','Kalpurush',sans-serif;color:#17251a;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        .sheet{width:190mm;min-height:277mm;padding:0;display:grid;grid-template-columns:repeat(3,54mm);grid-template-rows:repeat(3,86mm);column-gap:14mm;row-gap:4mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
+        .card,.blank{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}
+        .card{outline:.25mm dashed #9b9b9b;outline-offset:-.25mm}
         .template{position:absolute;inset:0;width:100%;height:100%;background-size:100% 100%;object-fit:fill}
         .photo-circle{position:absolute;z-index:2;left:50%;top:20.5%;width:44.5%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
         .photo-circle img{width:100%;height:100%;object-fit:cover;object-position:top center}
@@ -420,7 +428,7 @@ export default function FeesModule({
         .info-row{display:block}
         .back-qr{position:absolute;z-index:10;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);margin:0;display:block;background:#fff;padding:1.2mm;overflow:hidden}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
-        @media print{html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet:last-child{page-break-after:auto;break-after:auto}.card{width:54mm;height:86mm}}
+        @media print{@page{size:A4 portrait;margin:10mm}html,body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.sheet:last-child{page-break-after:auto;break-after:auto}.card{width:54mm;height:86mm}.no-print,button,nav,header{display:none!important}}
       </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
       <script>window.onload=()=>window.print();</script></body></html>`);
       printWindow.document.close();
@@ -927,7 +935,7 @@ export default function FeesModule({
               disabled={idCardBatchPrinting || students.length === 0}
               className="w-full rounded-lg border border-[#4a5d4e] bg-[#4a5d4e] px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#3d4d41] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
             >
-              {idCardBatchPrinting ? 'Preparing A4 Cards…' : `Print A4 Cards (${students.length})`}
+              {idCardBatchPrinting ? 'Preparing A4 Cards…' : `Print / Save as PDF (${students.length})`}
             </button>
           {!readOnly && (
             <button
@@ -2456,7 +2464,7 @@ export default function FeesModule({
     )}
     {idCardStudent && (
       <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
-        <section role="dialog" aria-modal="true" aria-label="Student ID card" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
+        <section role="dialog" aria-modal="true" aria-label="Student ID card" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl" style={{ fontFamily: "'SolaimanLipi', 'Kalpurush', sans-serif" }}>
           <div className="mb-4 flex items-start justify-between">
             <div>
               <h2 className="font-serif text-lg font-bold text-[#2c332d]">Student ID Card</h2>
