@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Student, FeePayment, MONTHS, StudentAttendanceRecord } from '../types';
 import { toDataURL as qrToDataURL } from 'qrcode';
@@ -261,6 +261,9 @@ export default function FeesModule({
   // Payment Form State (Exact breakdown required!)
   const [guardAction, setGuardAction] = useState<{ label: string; onConfirm: () => void } | null>(null);
   const [showReceiptEditControls, setShowReceiptEditControls] = useState(false);
+  const receiptEditClickCountRef = useRef(0);
+  const receiptEditClickTimerRef = useRef<number | null>(null);
+  const receiptEditLastClickRef = useRef(0);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
   const [isStudentFormOpen, setIsStudentFormOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -1591,10 +1594,37 @@ export default function FeesModule({
                     <input
                       type="checkbox"
                       checked={showReceiptEditControls}
-                      onChange={(e) => setShowReceiptEditControls(e.target.checked)}
+                      readOnly
+                      onClick={(event) => {
+                        event.preventDefault();
+                        const now = Date.now();
+                        if (now - receiptEditLastClickRef.current > 700) {
+                          receiptEditClickCountRef.current = 0;
+                        }
+                        receiptEditLastClickRef.current = now;
+                        receiptEditClickCountRef.current += 1;
+
+                        if (receiptEditClickTimerRef.current !== null) {
+                          window.clearTimeout(receiptEditClickTimerRef.current);
+                        }
+                        receiptEditClickTimerRef.current = window.setTimeout(() => {
+                          receiptEditClickCountRef.current = 0;
+                        }, 700);
+
+                        if (receiptEditClickCountRef.current >= 3) {
+                          setShowReceiptEditControls((current) => !current);
+                          receiptEditClickCountRef.current = 0;
+                          receiptEditLastClickRef.current = 0;
+                          if (receiptEditClickTimerRef.current !== null) {
+                            window.clearTimeout(receiptEditClickTimerRef.current);
+                            receiptEditClickTimerRef.current = null;
+                          }
+                        }
+                      }}
                       className="h-4 w-4 accent-[#4a5d4e]"
+                      title="ইডিট মোড চালু করতে বক্সে ৩ বার ক্লিক করুন"
                     />
-                    রিসিপ্ট ইডিট মোড
+                    সন
                   </label>
                 )}
               </div>
