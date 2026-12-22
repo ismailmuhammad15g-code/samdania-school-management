@@ -30,7 +30,7 @@ import { DatabaseOfflineScreen, DatabaseStatusBanner, isDbUnavailable, useDbStat
 import { pushNotification } from './lib/notifications';
 import { getSession, logoutAdmin, setAdminReadOnlyFlag, getAdminReadOnlyFlag, ensureAdminCredentials, getAuthClient } from './lib/auth';
 import { loadSupabaseConfig } from './lib/supabaseConfig';
-import { verifyScanned, generateQRSet, todayISO, classifyArrival, isWithinAttendanceWindow, formatAttendanceTime, type AttendanceScanResult } from './lib/attendance';
+import { generateQRSet, todayISO, classifyArrival, isWithinAttendanceWindow, formatAttendanceTime, type AttendanceScanResult } from './lib/attendance';
 import { clearTeacherPortalSession, createTeacherPortalSession, persistTeacherPortalSession, validateTeacherPortalSession, loadTeacherPortalSession } from './lib/teacherSessions';
 import { clearStaffPortalSession, createStaffPortalSession, persistStaffPortalSession, validateStaffPortalSession, loadStaffPortalSession } from './lib/staffSessions';
 import { getSalaryBalance } from './lib/salary';
@@ -144,6 +144,11 @@ function AppLoadingSkeleton() {
       </div>
     </div>
   );
+}
+
+function isAttendanceScannerAccount(account: { fullName?: string; role?: string; email?: string }): boolean {
+  const text = `${account.fullName || ''} ${account.role || ''} ${account.email || ''}`.toLowerCase();
+  return text.includes('হাজিরা') || text.includes('attendance');
 }
 
 function SchoolApp() {
@@ -1518,9 +1523,7 @@ function SchoolApp() {
     );
     if (activeLeave) return { status: 'onleave' };
 
-    const v = verifyScanned(attendanceQRSet, raw);
-    if (!v.ok) return { status: 'invalid' };
-    if (v.date !== today) return { status: 'wrongday', qrDate: v.date };
+    if (raw.trim() !== teacherId) return { status: 'invalid' };
 
     const id = `${teacherId}_${today}`;
     const existing = attendanceRecords.find((r) => r.id === id);
@@ -1925,11 +1928,26 @@ function SchoolApp() {
     if (teacherSession) {
       const currentAccount = teacherAccounts.find(a => a.id === teacherSession.accountId);
       if (isStudentQrScannerRoute && currentAccount) {
+        if (!isAttendanceScannerAccount(currentAccount)) {
+          return (
+            <div className="min-h-screen flex items-center justify-center bg-[#f8f7f4] p-6 text-center">
+              <div className="max-w-sm rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+                <h1 className="text-base font-bold text-red-700">Scanner Permission Required</h1>
+                <p className="mt-2 text-sm text-stone-600">উপস্থিতি স্ক্যান শুধু অফিসের “হাজিরা একাউন্ট” থেকে করা যাবে।</p>
+              </div>
+            </div>
+          );
+        }
         return (
           <StudentQrAttendancePage
             account={currentAccount}
             accountType="teacher"
             onBack={() => { window.location.href = '/'; }}
+            onOwnAttendanceScan={(raw) => handleAttendanceScan(
+              currentAccount.id,
+              currentAccount.fullName,
+              raw,
+            )}
           />
         );
       }
@@ -1979,6 +1997,7 @@ function SchoolApp() {
           ) || null}
           attendanceRecords={attendanceRecords.filter((record) => record.teacherId === teacherSession.accountId)}
           onScan={(raw: string) => handleAttendanceScan(teacherSession.accountId, teacherSession.fullName, raw)}
+          isScannerAccount={isAttendanceScannerAccount(currentAccount)}
         />
       );
       return (
@@ -1994,11 +2013,26 @@ function SchoolApp() {
       const currentStaffAccount = staffAccounts.find((account) => account.id === staffSession.accountId);
       if (currentStaffAccount) {
         if (isStudentQrScannerRoute) {
+          if (!isAttendanceScannerAccount(currentStaffAccount)) {
+            return (
+              <div className="min-h-screen flex items-center justify-center bg-[#f8f7f4] p-6 text-center">
+                <div className="max-w-sm rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+                  <h1 className="text-base font-bold text-red-700">Scanner Permission Required</h1>
+                  <p className="mt-2 text-sm text-stone-600">উপস্থিতি স্ক্যান শুধু অফিসের “হাজিরা একাউন্ট” থেকে করা যাবে।</p>
+                </div>
+              </div>
+            );
+          }
           return (
             <StudentQrAttendancePage
               account={currentStaffAccount}
               accountType="staff"
               onBack={() => { window.location.href = '/'; }}
+              onOwnAttendanceScan={(raw) => handleAttendanceScan(
+                currentStaffAccount.id,
+                currentStaffAccount.fullName,
+                raw,
+              )}
             />
           );
         }
@@ -2016,6 +2050,7 @@ function SchoolApp() {
             onScan={(raw) => handleAttendanceScan(currentStaffAccount.id, currentStaffAccount.fullName, raw)}
             onRequestLeave={handleAddTeacherLeave}
             onLogout={handleStaffLogout}
+            isScannerAccount={isAttendanceScannerAccount(currentStaffAccount)}
           />
         );
       }

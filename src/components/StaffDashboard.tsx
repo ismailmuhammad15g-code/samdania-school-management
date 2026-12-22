@@ -17,6 +17,7 @@ interface StaffDashboardProps {
   onScan: (raw: string) => AttendanceScanResult;
   onRequestLeave: (leave: Omit<TeacherLeave, 'id'>) => void;
   onLogout: () => void;
+  isScannerAccount?: boolean;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -31,6 +32,7 @@ export default function StaffDashboard({
   onScan,
   onRequestLeave,
   onLogout,
+  isScannerAccount = false,
 }: StaffDashboardProps) {
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [startDate, setStartDate] = useState('');
@@ -133,6 +135,7 @@ export default function StaffDashboard({
           qrSet={qrSet}
           todayRecord={todayRecord}
           onScan={onScan}
+          isScannerAccount={isScannerAccount}
         />
 
         <section className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5">

@@ -33,9 +33,10 @@ interface TeacherDashboardProps {
   academicClasses: string[];
   studentAttendanceRecords: StudentAttendanceRecord[];
   onSubmitStudentAttendance: (payload: { teacherId: string; teacherName: string; className: string; date: string; statuses: StudentAttendanceStatus[] }) => void;
+  isScannerAccount?: boolean;
 }
 
-export default function TeacherDashboard({ session, account, staffRecord, routines, leaves, salaryPayments, allTeachers, onRequestTeacherLeave, salaryVisible, onToggleSalaryVisible, onOpenSettings, onLogout, onDeleteAccount, qrSet, todayRecord, attendanceRecords, onScan, students, academicClasses, studentAttendanceRecords, onSubmitStudentAttendance }: TeacherDashboardProps) {
+export default function TeacherDashboard({ session, account, staffRecord, routines, leaves, salaryPayments, allTeachers, onRequestTeacherLeave, salaryVisible, onToggleSalaryVisible, onOpenSettings, onLogout, onDeleteAccount, qrSet, todayRecord, attendanceRecords, onScan, students, academicClasses, studentAttendanceRecords, onSubmitStudentAttendance, isScannerAccount = false }: TeacherDashboardProps) {
   const initial = (account?.fullName || session.fullName || 'T').trim().charAt(0).toUpperCase();
   const myRoutines = routines.filter((r) => r.teacherId === account?.id);
   const isVerifiedTeacher = Boolean(account?.registered && account?.status === 'verified');
@@ -469,7 +470,7 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
             Always visible; once fully checked out it shows the recorded status. */}
         {isVerifiedTeacher && !myLeave && (
           <>
-            <AttendanceSection qrSet={qrSet} todayRecord={todayRecord} onScan={onScan} />
+            <AttendanceSection qrSet={qrSet} todayRecord={todayRecord} onScan={onScan} isScannerAccount={isScannerAccount} />
             <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 space-y-4">
               <div className="flex flex-col gap-1">
                 <h2 className="text-sm font-serif font-bold text-[#2c332d]">Class Attendance (ক্লাস উপস্থিতি)</h2>

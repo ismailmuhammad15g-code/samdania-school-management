@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { getAdminEmail, changeAdminEmail, changeAdminPassword } from '../lib/auth';
 import { dbExportAll, dbImportAll, dbWipeAll } from '../lib/localDb';
 import PasswordConfirmModal from './PasswordConfirmModal';
-import QrGenerateSection from './QrGenerateSection';
 import { AttendancePolicy, AttendanceQRSet, AttendanceRecord } from '../types';
 import { Shield, Mail, Lock, Save, AlertCircle, CheckCircle, Eye, EyeOff, Database, Download, Upload, Plus, Trash2, GraduationCap, CreditCard, Users } from 'lucide-react';
 
@@ -505,14 +504,6 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
           </div>
           <p className="text-[11px] text-stone-500">নির্ধারিত সময়ের ১৫ মিনিট আগে বা পরে QR স্ক্যান করলে উপস্থিতি গ্রহণ হবে। অন্য সময়ে “আপনি সঠিক সময়ে আসুন” দেখাবে। বাংলাদেশ সময়ের হিসাব ব্যবহৃত হবে।</p>
         </div>
-      )}
-      {!readOnly && (
-        <QrGenerateSection
-          qrSet={attendanceQRSet}
-          attendance={attendanceRecords}
-          onGenerate={onGenerateAttendanceQRSet}
-          onDelete={onDeleteAttendanceQRSet}
-        />
       )}
 
       {/* Change Password */}

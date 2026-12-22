@@ -8,13 +8,14 @@ interface AttendanceSectionProps {
   qrSet: AttendanceQRSet | null;
   todayRecord: AttendanceRecord | null;
   onScan: (raw: string) => AttendanceScanResult;
+  isScannerAccount?: boolean;
 }
 
 function fmtTime(iso: string): string {
   return formatAttendanceTime(iso);
 }
 
-export default function AttendanceSection({ qrSet, todayRecord, onScan }: AttendanceSectionProps) {
+export default function AttendanceSection({ qrSet, todayRecord, onScan, isScannerAccount = false }: AttendanceSectionProps) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'result'>('idle');
   const [result, setResult] = useState<AttendanceScanResult | null>(null);
@@ -171,27 +172,20 @@ export default function AttendanceSection({ qrSet, todayRecord, onScan }: Attend
         <Fingerprint className="h-4 w-4 text-[#4a5d4e]" />
         <h2 className="text-sm font-serif font-bold text-[#2c332d]">Attendance (الحضور)</h2>
       </div>
-      <button
-        onClick={() => { window.location.href = '/attendance/qr-scanner'; }}
-        className="mb-3 w-full rounded-lg border border-[#4a5d4e] bg-[#f5f2ed] px-3 py-2.5 text-xs font-bold text-[#2c332d]"
-      >
-        Scan Student ID QR (শিক্ষার্থীর উপস্থিতি)
-      </button>
-
-      {!qrSet ? (
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex items-start gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-          <p className="text-[11px] text-amber-800 leading-relaxed">
-            Attendance QR codes have not been generated yet. The admin must generate them from
-            <span className="font-bold"> Settings → Attendance QR Codes (কিউআর কোড)</span>.
-          </p>
-        </div>
-      ) : (
+      {isScannerAccount && (
+        <button
+          onClick={() => { window.location.href = '/attendance/qr-scanner'; }}
+          className="mb-3 w-full rounded-lg border border-[#4a5d4e] bg-[#f5f2ed] px-3 py-2.5 text-xs font-bold text-[#2c332d]"
+        >
+          শিক্ষক ও শিক্ষার্থী উপস্থিতি QR স্ক্যান
+        </button>
+      )}
+      {isScannerAccount ? (
         <>
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-[#fdfbf7] border border-stone-200 rounded-xl p-4">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-[#2c332d] leading-snug">
-                Scan with your phone to mark your attendance
+                শিক্ষক আইডি স্ক্যান করে উপস্থিতি নিবন্ধন করুন
               </p>
               <p className="text-[11px] text-[#4a5d4e] font-semibold mt-0.5">
                 উপস্থিতি নিবন্ধন করতে আপনার ফোন দিয়ে স্ক্যান করুন
@@ -205,7 +199,7 @@ export default function AttendanceSection({ qrSet, todayRecord, onScan }: Attend
               className="shrink-0 flex items-center justify-center gap-2 bg-[#4a5d4e] hover:bg-[#3d4d41] text-white text-xs font-bold px-5 py-3 rounded-xl shadow-sm active:scale-95 cursor-pointer border border-[#3d4d41]"
             >
               <ScanLine className="h-4 w-4 text-[#d9c5b2]" />
-              Scan (স্ক্যান)
+              শিক্ষক উপস্থিতি স্ক্যান
             </button>
           </div>
 
@@ -237,6 +231,10 @@ export default function AttendanceSection({ qrSet, todayRecord, onScan }: Attend
             </p>
           </div>
         </>
+      ) : (
+        <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2.5 text-[11px] font-semibold text-stone-500">
+          উপস্থিতি স্ক্যান শুধুমাত্র অফিসের “হাজিরা একাউন্ট” থেকে অনুমোদিত।
+        </div>
       )}
     </div>
   );
