@@ -447,7 +447,17 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
         <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5 space-y-2">
           <h3 className="text-sm font-bold text-[#2c332d]">Attendance Times (উপস্থিতির সময়)</h3>
           <p className="text-xs text-stone-500">ছাত্র ও শিক্ষকদের আসা এবং ছুটির নির্দিষ্ট সময় সেট করুন। নির্ধারিত সময়ের ১৫ মিনিট আগে ও পরে QR স্ক্যান করা যাবে।</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <label className="block text-xs font-semibold text-stone-600">
+              Student absent cut-off (Bangladesh time)
+              <input
+                type="time"
+                step={300}
+                value={attendancePolicy.studentCutoffTime || '10:00'}
+                onChange={(event) => onUpdateAttendancePolicy({ ...attendancePolicy, studentCutoffTime: event.target.value })}
+                className="mt-1 block w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 font-mono"
+              />
+            </label>
             <label className="block text-xs font-semibold text-stone-600">
               শিক্ষার্থীর আসার সময়
               <input
