@@ -319,14 +319,14 @@ export default function FeesModule({
       .sheet{display:flex;flex-wrap:wrap;gap:8mm;align-items:flex-start;justify-content:center}
       .card{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
       .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-      .photo-circle{position:absolute;z-index:2;left:50%;top:38.6%;width:39.8mm;height:39.8mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+      .photo-circle{position:absolute;z-index:2;left:50%;top:41.5%;width:29.3mm;height:29.3mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
       .photo-circle img{width:100%;height:100%;object-fit:cover}
-      .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:50.7%;height:7.1%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm;font-size:4.3mm;line-height:1.15;font-weight:900;color:#17251a}
-      .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:59.5%;height:18.7%;padding:2.2mm 3mm;font-size:2.25mm;line-height:1.55;font-weight:800;color:#17251a}
+      .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:66.5%;height:8.4%;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm;font-size:4.3mm;line-height:1.15;font-weight:900;color:#17251a}
+      .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:75.7%;height:19.7%;padding:2.2mm 3mm;font-size:2.25mm;line-height:1.55;font-weight:800;color:#17251a}
       .info-top{display:flex;justify-content:space-between;gap:2mm}
       .info-left{margin-top:1.2mm}
       .info-row{display:block}
-      .back-qr{position:absolute;z-index:3;left:27.5%;top:57.7%;width:65.1%;height:25.3%;background:#fff;padding:2mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      .back-qr{position:absolute;z-index:3;left:27.5%;top:64.2%;width:50.5%;height:31.2%;background:#fff;padding:2mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
       @media print{body{padding:4mm}.sheet{gap:4mm}.card{break-inside:avoid}}
     </style></head><body><main class="sheet">
@@ -417,14 +417,14 @@ export default function FeesModule({
         .sheet{width:210mm;height:297mm;padding:2mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,97.4mm);gap:0 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
         .card,.blank{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
         .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
-        .photo-circle{position:absolute;z-index:2;left:50%;top:38.6%;width:39.8mm;height:39.8mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+        .photo-circle{position:absolute;z-index:2;left:50%;top:41.5%;width:29.3mm;height:29.3mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
         .photo-circle img{width:100%;height:100%;object-fit:cover}
-        .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:50.7%;height:7.1%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8mm;font-size:3.4mm;line-height:1.15;font-weight:900;color:#17251a}
-        .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:59.5%;height:18.7%;padding:1.5mm 2.2mm;font-size:1.75mm;line-height:1.55;font-weight:800;color:#17251a}
+        .name-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:66.5%;height:8.4%;display:flex;align-items:center;justify-content:center;text-align:center;padding:.8mm;font-size:3.4mm;line-height:1.15;font-weight:900;color:#17251a}
+        .info-box{position:absolute;z-index:2;left:12.8%;right:12.8%;top:75.7%;height:19.7%;padding:1.5mm 2.2mm;font-size:1.75mm;line-height:1.55;font-weight:800;color:#17251a}
         .info-top{display:flex;justify-content:space-between;gap:1.5mm}
         .info-left{margin-top:.8mm}
         .info-row{display:block}
-        .back-qr{position:absolute;z-index:3;left:27.5%;top:57.7%;width:65.1%;height:25.3%;background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+        .back-qr{position:absolute;z-index:3;left:27.5%;top:64.2%;width:50.5%;height:31.2%;background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
         @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
       </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
@@ -2474,15 +2474,15 @@ export default function FeesModule({
           <div className="grid grid-cols-2 gap-3">
             <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardFrontTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-1/2 top-[38.6%] z-10 h-[40.8%] w-[40.8%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white">
+              <div className="absolute left-1/2 top-[41.5%] z-10 aspect-square w-[54%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white [clip-path:circle(50%)]">
                 {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
                   <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-full w-full object-cover" />
                 ) : null}
               </div>
-              <div className="absolute left-[12.8%] right-[12.8%] top-[50.7%] z-10 flex h-[7.1%] items-center justify-center px-2 text-center text-[10px] font-black leading-tight text-[#17251a]">
+              <div className="absolute left-[12.8%] right-[12.8%] top-[66.5%] z-10 flex h-[8.4%] items-center justify-center px-2 text-center text-[10px] font-black leading-tight text-[#17251a]">
                 {idCardStudent.name}
               </div>
-              <div className="absolute left-[12.8%] right-[12.8%] top-[59.5%] z-10 h-[18.7%] px-2 py-1.5 text-[6px] leading-[1.45] font-bold text-[#17251a]">
+              <div className="absolute left-[12.8%] right-[12.8%] top-[75.7%] z-10 h-[19.7%] px-2 py-1.5 text-[6px] leading-[1.45] font-bold text-[#17251a]">
                 <div className="flex justify-between gap-1">
                   <span>শিক্ষার্থী আইডি: {idCardStudent.id}</span>
                   <span>শ্রেণি: {idCardStudent.class}</span>
@@ -2495,7 +2495,7 @@ export default function FeesModule({
             </article>
             <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-[27.5%] top-[57.7%] z-10 flex h-[25.3%] w-[65.1%] items-center justify-center overflow-hidden bg-white p-1">
+              <div className="absolute left-[27.5%] top-[64.2%] z-10 flex h-[31.2%] w-[50.5%] items-center justify-center overflow-hidden bg-white p-1">
                 {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-full bg-stone-100" />}
               </div>
             </article>
