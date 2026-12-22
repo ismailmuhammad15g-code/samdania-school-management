@@ -326,7 +326,7 @@ export default function FeesModule({
       .info-top{display:flex;justify-content:space-between;gap:2mm}
       .info-left{margin-top:1.2mm}
       .info-row{display:block}
-      .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:31mm;height:31mm;transform:translate(-50%,-50%);background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center}
+      .back-qr{position:absolute;z-index:3;left:27.5%;top:57.7%;width:65.1%;height:25.3%;background:#fff;padding:2mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
       @media print{body{padding:4mm}.sheet{gap:4mm}.card{break-inside:avoid}}
     </style></head><body><main class="sheet">
@@ -424,7 +424,7 @@ export default function FeesModule({
         .info-top{display:flex;justify-content:space-between;gap:1.5mm}
         .info-left{margin-top:.8mm}
         .info-row{display:block}
-        .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:29mm;height:29mm;transform:translate(-50%,-50%);background:#fff;padding:1.2mm;display:flex;align-items:center;justify-content:center}
+        .back-qr{position:absolute;z-index:3;left:27.5%;top:57.7%;width:65.1%;height:25.3%;background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
         @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
       </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
@@ -2495,7 +2495,7 @@ export default function FeesModule({
             </article>
             <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={idCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
-              <div className="absolute left-1/2 top-[63.5%] z-10 flex h-[29%] w-[53%] -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-white p-1">
+              <div className="absolute left-[27.5%] top-[57.7%] z-10 flex h-[25.3%] w-[65.1%] items-center justify-center overflow-hidden bg-white p-1">
                 {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-full bg-stone-100" />}
               </div>
             </article>
