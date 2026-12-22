@@ -325,7 +325,7 @@ export default function FeesModule({
       .photo-circle{position:absolute;z-index:2;left:50%;top:20.5%;width:44.5%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
       .photo-circle img{width:100%;height:100%;object-fit:cover;object-position:top center}
       .name-box{position:absolute;z-index:10;left:5%;top:56%;width:90%;height:auto;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0;font-size:15px;line-height:1.15;font-weight:900;color:#17251a}
-      .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:2.25mm;line-height:1.6;font-weight:800;color:#17251a;text-align:left}
+      .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:12.5px;line-height:1.55;font-weight:600;color:#17251a;text-align:left}
       .info-row{display:block}
       .back-qr{position:absolute;z-index:10;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);margin:0;display:block;background:#fff;padding:1.5mm;overflow:hidden}
       .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
@@ -424,7 +424,7 @@ export default function FeesModule({
         .photo-circle{position:absolute;z-index:2;left:50%;top:20.5%;width:44.5%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;overflow:hidden;background:#fff;clip-path:circle(50%)}
         .photo-circle img{width:100%;height:100%;object-fit:cover;object-position:top center}
         .name-box{position:absolute;z-index:10;left:5%;top:56%;width:90%;height:auto;margin:0;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0;font-size:15px;line-height:1.15;font-weight:900;color:#17251a}
-        .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:1.75mm;line-height:1.6;font-weight:800;color:#17251a;text-align:left}
+        .info-box{position:absolute;z-index:2;left:10%;top:63%;width:80%;font-size:12.5px;line-height:1.55;font-weight:600;color:#17251a;text-align:left}
         .info-row{display:block}
         .back-qr{position:absolute;z-index:10;left:50%;top:64.5%;width:31%;aspect-ratio:1;transform:translateX(-50%);margin:0;display:block;background:#fff;padding:1.2mm;overflow:hidden}
         .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
@@ -2484,7 +2484,7 @@ export default function FeesModule({
               <div className="absolute left-[5%] top-[56%] z-10 w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[15px] font-black leading-tight text-[#17251a]">
                 নাম: {idCardStudent.name}
               </div>
-              <div className="absolute left-[10%] top-[63%] z-10 w-[80%] px-0 py-0 text-[6px] leading-[1.6] font-bold text-[#17251a]">
+              <div className="absolute left-[10%] top-[63%] z-10 w-[80%] px-0 py-0 text-[12.5px] leading-[1.55] font-semibold text-[#17251a]">
                 <p>শিক্ষার্থী আইডি: {idCardStudent.id}</p>
                 <p>শ্রেণি: {idCardStudent.class}</p>
                 <p>রোল: {idCardStudent.roll}</p>
