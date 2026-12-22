@@ -9,6 +9,8 @@ import { useLiveStudentSearch } from '../lib/useLiveStudentSearch';
 import { uploadStudentPhoto } from '../lib/imgbb';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
 import logo2 from '../assets/images/logo2.png';
+import idCardFrontTemplate from '../assets/images/id-card-front.jpg';
+import idCardBackTemplate from '../assets/images/id-card-back.jpg';
 import { 
   Users, 
   Search, 
@@ -313,40 +315,26 @@ export default function FeesModule({
       return;
     }
     printWindow.document.write(`<!doctype html><html><head><title>Student ID Card</title><style>
-      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:16px;color:#17251a}
-      .sheet{display:flex;gap:18px;align-items:flex-start}
-      .card{position:relative;width:86mm;height:54mm;border-radius:4mm;overflow:hidden;border:.25mm solid #17251a;background:#f7bf32}
-      .front:before{content:'';position:absolute;inset:-8mm 22mm auto -15mm;height:42mm;background:#1c4b78;transform:rotate(-18deg);border-radius:0 0 24mm 0}
-      .header{position:absolute;z-index:2;left:4mm;right:4mm;top:2.5mm;text-align:center;color:#17251a;font-size:3.2mm;font-weight:900;line-height:1.1}
-      .header small{display:block;margin-top:.7mm;font-size:2mm;color:#17251a}
-      .photo-wrap{position:absolute;z-index:3;left:7mm;top:17mm;width:26mm;height:29mm;border-radius:4mm;background:#fff;border:1mm solid #fff;overflow:hidden}
-      .photo{width:100%;height:100%;object-fit:cover}
-      .details{position:absolute;z-index:3;left:37mm;right:4mm;top:16mm;font-size:2.7mm;line-height:1.65}
-      .name{font-size:4mm;font-weight:900;text-transform:uppercase;margin-bottom:.8mm;color:#17251a}
-      .details strong{color:#1c4b78}
-      .front-footer{position:absolute;z-index:3;left:37mm;bottom:3mm;color:#17251a;font-size:1.9mm;font-weight:bold}
-      .back{background:#f8f1de}
-      .back:before{content:'';position:absolute;inset:0 0 auto 0;height:10mm;background:#1c4b78}
-      .back-logo{position:absolute;z-index:3;top:1.5mm;left:4mm;width:7mm;height:7mm;object-fit:contain}
-      .back-title{position:absolute;z-index:3;top:2.4mm;right:4mm;color:white;font-size:2.5mm;font-weight:bold;text-align:right}
-      .qr-circle{position:absolute;left:50%;top:15mm;transform:translateX(-50%);width:31mm;height:31mm;border-radius:50%;border:1mm solid #17251a;background:white;padding:2mm;display:flex;align-items:center;justify-content:center}
-      .qr{width:25mm;height:25mm;object-fit:contain;image-rendering:pixelated}
-      .back-info{position:absolute;left:4mm;right:4mm;bottom:2mm;text-align:center;font-size:1.8mm;line-height:1.35;color:#17251a}
-      @media print{body{padding:0}.sheet{gap:5mm}.card{break-inside:avoid}}
+      *{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:8mm;color:#17251a}
+      .sheet{display:flex;flex-wrap:wrap;gap:8mm;align-items:flex-start;justify-content:center}
+      .card{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
+      .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+      .photo-circle{position:absolute;z-index:2;left:50%;top:25.5%;width:43.5mm;height:43.5mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+      .photo-circle img{width:100%;height:100%;object-fit:cover}
+      .details{position:absolute;z-index:2;left:10mm;right:10mm;bottom:13mm;text-align:center;font-size:3.2mm;line-height:1.5;font-weight:800;color:#17251a}
+      .details .name{font-size:4.2mm;font-weight:900;margin-bottom:1mm}
+      .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:31mm;height:31mm;transform:translate(-50%,-50%);background:#fff;padding:1.5mm;display:flex;align-items:center;justify-content:center}
+      .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+      @media print{body{padding:4mm}.sheet{gap:4mm}.card{break-inside:avoid}}
     </style></head><body><main class="sheet">
-      <article class="card front">
-        <header class="header">SAMDANIA TALIMUL ISLAM MADRASAH<small>সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</small></header>
-        <div class="photo-wrap">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : '<div class="photo"></div>'}</div>
-        <div class="details"><div class="name">${escapeHtml(student.name)}</div>
-        <div><strong>ID:</strong> ${escapeHtml(student.id)}</div><div><strong>Class:</strong> ${escapeHtml(student.class)}</div>
-        <div><strong>Roll:</strong> ${escapeHtml(String(student.roll))}</div><div><strong>Guardian:</strong> ${escapeHtml(student.contact || '—')}</div></div>
-        <div class="front-footer">STUDENT / শিক্ষার্থী পরিচয়পত্র</div>
+      <article class="card">
+        <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
+        <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
+        <div class="details"><div class="name">${escapeHtml(student.name)}</div><div>ID: ${escapeHtml(student.id)} · Class: ${escapeHtml(student.class)} · Roll: ${escapeHtml(String(student.roll))}</div></div>
       </article>
-      <article class="card back">
-        <img class="back-logo" src="${escapeHtml(logo2)}" alt="">
-        <div class="back-title">STUDENT QR ATTENDANCE</div>
-        <div class="qr-circle"><img class="qr" src="${idCardQr}" alt="Student QR code"></div>
-        <div class="back-info">পীর বদরুল ইসলাম সামদানী কমপ্লেক্স, খানকায়ে ফুরফুরা শরীফ, ২ নং ওয়ার্ড, গলাচিপা, পটুয়াখালী<br>Mobile: +8801792776433 · Scan for attendance</div>
+      <article class="card">
+        <img class="template" src="${escapeHtml(idCardBackTemplate)}" alt="">
+        <div class="back-qr"><img src="${idCardQr}" alt="Student QR code"></div>
       </article>
       </main>
       <script>window.onload=()=>window.print();</script></body></html>`);
@@ -376,33 +364,25 @@ export default function FeesModule({
         }),
       })));
       const pages: typeof cards[] = [];
-      for (let index = 0; index < cards.length; index += 10) pages.push(cards.slice(index, index + 10));
+      for (let index = 0; index < cards.length; index += 6) pages.push(cards.slice(index, index + 6));
       const renderCard = (card: typeof cards[number] | null, side: 'front' | 'back') => {
         if (!card) return '<div class="blank"></div>';
         const { student, qr } = card;
         if (side === 'back') {
           return `<article class="card back">
-            <div class="back-band"></div>
-            <img class="logo" src="${escapeHtml(logo2)}" alt="">
-            <div class="back-title">STUDENT QR ATTENDANCE</div>
-            <div class="qr-circle"><img class="qr" src="${qr}" alt="Student QR"></div>
-            <div class="back-info">পীর বদরুল ইসলাম সামদানী কমপ্লেক্স, খানকায়ে ফুরফুরা শরীফ, ২ নং ওয়ার্ড, গলাচিপা, পটুয়াখালী<br>মোবাইল: +8801792776433</div>
+            <img class="template" src="${escapeHtml(idCardBackTemplate)}" alt="">
+            <div class="back-qr"><img src="${qr}" alt="Student QR"></div>
           </article>`;
         }
         const photo = student.photoUrl || student.photo_url || '';
         return `<article class="card front">
-          <div class="front-band"></div>
-          <header class="front-title">SAMDANIA TALIMUL ISLAM MADRASAH<small>সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</small></header>
-          <div class="photo-frame">${photo ? `<img class="photo" src="${escapeHtml(photo)}" alt="">` : ''}</div>
-          <div class="details"><div class="name">${escapeHtml(student.name)}</div>
-            <div><b>ID:</b> ${escapeHtml(student.id)}</div><div><b>Class:</b> ${escapeHtml(student.class)}</div>
-            <div><b>Roll:</b> ${escapeHtml(String(student.roll))}</div>
-          </div>
-          <div class="front-footer">STUDENT / শিক্ষার্থী পরিচয়পত্র</div>
+          <img class="template" src="${escapeHtml(idCardFrontTemplate)}" alt="">
+          <div class="photo-circle">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
+          <div class="details"><div class="name">${escapeHtml(student.name)}</div><div>ID: ${escapeHtml(student.id)} · Class: ${escapeHtml(student.class)} · Roll: ${escapeHtml(String(student.roll))}</div></div>
         </article>`;
       };
       const renderPage = (page: typeof cards[number][], side: 'front' | 'back') => {
-        const padded = [...page, ...Array.from({ length: 10 - page.length }, () => null)];
+        const padded = [...page, ...Array.from({ length: 6 - page.length }, () => null)];
         const ordered = side === 'back'
           ? padded.flatMap((_, index) => index % 2 === 0 ? [padded[index + 1], padded[index]] : [])
           : padded;
@@ -413,25 +393,15 @@ export default function FeesModule({
         *{box-sizing:border-box}
         @page{size:A4 portrait;margin:0}
         html,body{margin:0;padding:0;font-family:Arial,sans-serif;color:#17251a}
-        .sheet{width:210mm;height:297mm;padding:7.5mm 0;display:grid;grid-template-columns:repeat(2,85.6mm);grid-template-rows:repeat(5,54mm);gap:3mm;align-content:center;justify-content:center;page-break-after:always;break-after:page}
-        .card,.blank{position:relative;width:85.6mm;height:54mm;overflow:hidden;border:.25mm solid #17251a;border-radius:3mm}
-        .front{background:#f7bf32}
-        .front-band{position:absolute;left:-15mm;top:-8mm;width:44mm;height:41mm;background:#1c4b78;transform:rotate(-18deg);border-radius:0 0 24mm 0}
-        .front-title{position:absolute;z-index:2;left:4mm;right:4mm;top:2.5mm;text-align:center;font-size:3mm;line-height:1.05;font-weight:900}
-        .front-title small{display:block;margin-top:.7mm;font-size:2mm}
-        .photo-frame{position:absolute;left:6mm;top:17mm;width:26mm;height:30mm;border:1mm solid white;border-radius:3mm;background:#eee;overflow:hidden}
-        .photo{width:100%;height:100%;object-fit:cover}
-        .details{position:absolute;left:36mm;right:3mm;top:17mm;font-size:2.6mm;line-height:1.65}
-        .name{max-width:45mm;margin-bottom:1mm;font-size:3.6mm;font-weight:900;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .details b{color:#1c4b78}
-        .front-footer{position:absolute;left:36mm;bottom:3mm;font-size:1.8mm;font-weight:bold}
-        .back{background:#f8f1de}
-        .back-band{position:absolute;inset:0 0 auto;height:10mm;background:#1c4b78}
-        .logo{position:absolute;z-index:1;left:4mm;top:1.5mm;width:7mm;height:7mm;object-fit:contain}
-        .back-title{position:absolute;right:4mm;top:3mm;color:white;font-size:2.5mm;font-weight:bold}
-        .qr-circle{position:absolute;left:50%;top:14mm;width:31mm;height:31mm;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;padding:2mm;border:1mm solid #17251a;border-radius:50%;background:white}
-        .qr{width:25mm;height:25mm;object-fit:contain;image-rendering:pixelated}
-        .back-info{position:absolute;left:3mm;right:3mm;bottom:2mm;text-align:center;font-size:1.65mm;line-height:1.3}
+        .sheet{width:210mm;height:297mm;padding:2mm 15mm;display:grid;grid-template-columns:repeat(2,54mm);grid-template-rows:repeat(3,97.4mm);gap:0 22mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
+        .card,.blank{position:relative;width:54mm;height:97.4mm;overflow:hidden;background:#fff}
+        .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+        .photo-circle{position:absolute;z-index:2;left:50%;top:25.5%;width:43.5mm;height:43.5mm;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:#fff}
+        .photo-circle img{width:100%;height:100%;object-fit:cover}
+        .details{position:absolute;z-index:2;left:8mm;right:8mm;bottom:13mm;text-align:center;font-size:2.5mm;line-height:1.45;font-weight:800;color:#17251a}
+        .details .name{font-size:3.4mm;font-weight:900;margin-bottom:.8mm}
+        .back-qr{position:absolute;z-index:3;left:50%;top:63.5%;width:29mm;height:29mm;transform:translate(-50%,-50%);background:#fff;padding:1.2mm;display:flex;align-items:center;justify-content:center}
+        .back-qr img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
         @media print{.sheet:last-child{page-break-after:auto;break-after:auto}}
       </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
       <script>window.onload=()=>window.print();</script></body></html>`);
@@ -2477,35 +2447,24 @@ export default function FeesModule({
             <button onClick={() => setIdCardStudent(null)} className="text-xs font-bold text-stone-500">Close</button>
           </div>
           {idCardQrError && <p role="alert" className="mb-3 text-xs text-red-700">{idCardQrError}</p>}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <article className="relative aspect-[86/54] overflow-hidden rounded-xl border border-[#17251a] bg-[#f7bf32] shadow-sm">
-              <div className="absolute -left-10 -top-8 h-24 w-32 -rotate-[18deg] rounded-br-[60px] bg-[#1c4b78]" />
-              <header className="relative z-10 px-3 pt-2 text-center text-[8px] font-black leading-tight text-[#17251a]">
-                SAMDANIA TALIMUL ISLAM MADRASAH
-                <span className="mt-0.5 block text-[7px]">সামদানীয়া তা’লীমুল ইসলাম মাদ্রাসা</span>
-              </header>
-              <div className="absolute bottom-3 left-3 top-12 z-10 h-[70px] w-[58px] overflow-hidden rounded-lg border-2 border-white bg-stone-100">
+          <div className="grid grid-cols-2 gap-3">
+            <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
+              <img src={idCardFrontTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
+              <div className="absolute left-1/2 top-[25.5%] z-10 h-[43.5%] w-[43.5%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full bg-white">
                 {(idCardStudent.photoUrl || idCardStudent.photo_url) ? (
                   <img src={idCardStudent.photoUrl || idCardStudent.photo_url} alt="" className="h-full w-full object-cover" />
-                ) : <div className="flex h-full w-full items-center justify-center text-[9px] text-stone-400">Photo</div>}
+                ) : null}
               </div>
-              <div className="absolute bottom-7 left-[82px] right-3 z-10 text-[8px] leading-[1.55] text-[#17251a]">
-                <p className="mb-1 text-[10px] font-black uppercase">{idCardStudent.name}</p>
-                <p><strong>ID:</strong> {idCardStudent.id}</p>
-                <p><strong>Class:</strong> {idCardStudent.class}</p>
-                <p><strong>Roll:</strong> {idCardStudent.roll}</p>
+              <div className="absolute bottom-[13%] left-[10%] right-[10%] z-10 text-center text-[7px] leading-[1.5] font-bold text-[#17251a]">
+                <p className="mb-0.5 text-[9px] font-black uppercase">{idCardStudent.name}</p>
+                <p>ID: {idCardStudent.id} · Class: {idCardStudent.class} · Roll: {idCardStudent.roll}</p>
               </div>
             </article>
-            <article className="relative aspect-[86/54] overflow-hidden rounded-xl border border-[#17251a] bg-[#f8f1de] shadow-sm">
-              <div className="absolute inset-x-0 top-0 h-9 bg-[#1c4b78]" />
-              <img src={logo2} alt="" className="absolute left-2.5 top-1.5 h-6 w-6 object-contain" />
-              <p className="absolute right-2.5 top-2.5 text-[7px] font-bold text-white">STUDENT QR ATTENDANCE</p>
-              <div className="absolute left-1/2 top-[44px] flex h-[92px] w-[92px] -translate-x-1/2 items-center justify-center rounded-full border-2 border-[#17251a] bg-white p-2">
+            <article className="relative aspect-[553/997] overflow-hidden rounded-xl bg-white shadow-sm">
+              <img src={idCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
+              <div className="absolute left-1/2 top-[63.5%] z-10 flex h-[29%] w-[53%] -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-white p-1">
                 {idCardQr ? <img src={idCardQr} alt={`QR code for ${idCardStudent.id}`} className="h-full w-full" /> : <div className="h-full w-full animate-pulse rounded-full bg-stone-100" />}
               </div>
-              <p className="absolute bottom-1.5 left-2 right-2 text-center text-[6px] leading-tight text-[#17251a]">
-                গলাচিপা, পটুয়াখালী · +8801792776433<br />Scan for attendance
-              </p>
             </article>
           </div>
           <button
