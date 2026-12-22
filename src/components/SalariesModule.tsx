@@ -6,6 +6,7 @@ import PasswordConfirmModal from './PasswordConfirmModal';
 import { parseNumberWithBengaliSupport, formatBangladeshMobile } from '../lib/digitUtils';
 import { getSalaryBalance } from '../lib/salary';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
+import { uploadStudentPhoto } from '../lib/imgbb';
 import { 
   Briefcase, 
   Plus, 
@@ -129,7 +130,9 @@ function SalariesModuleContent({
     nidNumber: '',
     contact: '',
     baseSalary: '',
+    photoUrl: '',
   });
+  const [adminTeacherPhotoUploading, setAdminTeacherPhotoUploading] = useState(false);
 
   const openRejectModal = (t: TeacherAccount) => {
     setRejectAccount(t);
@@ -1854,6 +1857,36 @@ function SalariesModuleContent({
             <button type="button" onClick={() => setAdminTeacherModalOpen(false)} className="text-stone-400 hover:text-stone-700"><X className="h-5 w-5" /></button>
           </header>
           <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
+            <div className="sm:col-span-2 flex items-center gap-4 rounded-xl border border-stone-200 bg-stone-50 p-3">
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-white bg-stone-200 shadow">
+                {adminTeacherDraft.photoUrl
+                  ? <img src={adminTeacherDraft.photoUrl} alt="Teacher preview" className="h-full w-full object-cover" />
+                  : <div className="flex h-full w-full items-center justify-center text-stone-400"><User className="h-7 w-7" /></div>}
+              </div>
+              <label className="cursor-pointer rounded-lg border border-[#4a5d4e] bg-white px-3 py-2 text-xs font-bold text-[#4a5d4e]">
+                {adminTeacherPhotoUploading ? 'ফটো আপলোড হচ্ছে...' : 'ফটো নির্বাচন করুন'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  className="hidden"
+                  disabled={adminTeacherPhotoUploading}
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    setAdminTeacherPhotoUploading(true);
+                    try {
+                      const photoUrl = await uploadStudentPhoto(file);
+                      setAdminTeacherDraft((draft) => ({ ...draft, photoUrl }));
+                    } catch (error) {
+                      alert(error instanceof Error ? error.message : 'ফটো আপলোড হয়নি।');
+                    } finally {
+                      setAdminTeacherPhotoUploading(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
             {[
               ['fullName', 'নাম *'],
               ['designation', 'পদবি *'],
@@ -1897,10 +1930,10 @@ function SalariesModuleContent({
                   email: '',
                   password: '',
                   bio: '',
-                  photoUrl: '',
+                  photoUrl: adminTeacherDraft.photoUrl,
                   baseSalary: parseNumberWithBengaliSupport(adminTeacherDraft.baseSalary) || undefined,
                 } as Omit<TeacherAccount, 'registered' | 'createdAt' | 'status'> & { baseSalary?: number });
-                setAdminTeacherDraft({ fullName: '', designation: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', contact: '', baseSalary: '' });
+                setAdminTeacherDraft({ fullName: '', designation: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', contact: '', baseSalary: '', photoUrl: '' });
                 setAdminTeacherModalOpen(false);
               }}
               className="rounded-lg bg-[#4a5d4e] px-4 py-2 text-xs font-bold text-white"
