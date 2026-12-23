@@ -1496,7 +1496,7 @@ export default function FeesModule({
 
                   {/* Electricity Bill */}
                   <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Electricity Bill (কারেন্ট বিল)</label>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Electricity Bill (কারেন্ট বিল) ( বছরে ১বার )</label>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -1508,7 +1508,7 @@ export default function FeesModule({
 
                   {/* Water Bill */}
                   <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Water Bill (পানি বিল)</label>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Water Bill (পানি বিল) ( বছরে ১বার )</label>
                     <input
                       type="text"
                       inputMode="decimal"
