@@ -1575,7 +1575,16 @@ function SchoolApp() {
     );
     if (activeLeave) return { status: 'onleave' };
 
-    if (raw.trim() !== teacherId) return { status: 'invalid' };
+    const scanned = raw.trim();
+    let candidate = scanned;
+    try {
+      candidate = decodeURIComponent(new URL(scanned).pathname.split('/').filter(Boolean).pop() || scanned);
+    } catch {
+      candidate = scanned;
+    }
+    if (candidate !== teacherId && !scanned.toUpperCase().includes(teacherId.toUpperCase())) {
+      return { status: 'invalid' };
+    }
 
     const id = `${teacherId}_${today}`;
     const existing = attendanceRecords.find((r) => r.id === id);
@@ -1627,6 +1636,25 @@ function SchoolApp() {
     }
     // Already fully recorded → 3rd scan is rejected
     return { status: 'already', entryTime: existing.entryTime, exitTime: existing.exitTime };
+  };
+
+  const handleScannedTeacherAttendance = (raw: string): AttendanceScanResult | null => {
+    const scanned = raw.trim();
+    let candidate = scanned;
+    try {
+      const url = new URL(scanned);
+      candidate = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || scanned);
+    } catch {
+      candidate = scanned;
+    }
+    const teacher = teacherAccounts.find((account) => {
+      const id = account.id.toUpperCase();
+      return account.registered &&
+        account.status !== 'rejected' &&
+        (candidate.toUpperCase() === id || scanned.toUpperCase().includes(id));
+    });
+    if (!teacher) return null;
+    return handleAttendanceScan(teacher.id, teacher.fullName, teacher.id);
   };
 
   const handleSubmitStudentAttendance = (payload: {
@@ -2008,6 +2036,7 @@ function SchoolApp() {
               currentAccount.fullName,
               raw,
             )}
+            onTeacherAttendanceScan={handleScannedTeacherAttendance}
           />
         );
       }
@@ -2093,6 +2122,7 @@ function SchoolApp() {
                 currentStaffAccount.fullName,
                 raw,
               )}
+              onTeacherAttendanceScan={handleScannedTeacherAttendance}
             />
           );
         }
@@ -2205,6 +2235,7 @@ function SchoolApp() {
             scannerAccount.fullName,
             raw,
           )}
+          onTeacherAttendanceScan={handleScannedTeacherAttendance}
         />
       );
     }
@@ -2291,7 +2322,6 @@ function SchoolApp() {
             pendingEditStudentId={pendingEditStudentId}
             onClearPendingEdit={() => setPendingEditStudentId(null)}
             onDeletePayment={handleDeletePayment}
-            onSendAbsentSmsNow={handleSendStudentAbsentSmsNow}
             readOnly={adminReadOnly}
           />
         )}

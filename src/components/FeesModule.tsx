@@ -8,6 +8,7 @@ import { parseNumberWithBengaliSupport, normalizeForComparison, isClassMatch, fo
 import { useLiveStudentSearch } from '../lib/useLiveStudentSearch';
 import { uploadStudentPhoto } from '../lib/imgbb';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
+import { getAuthClient } from '../lib/auth';
 import logo2 from '../assets/images/logo2.png';
 const idCardFrontTemplate = '/front-bg.jpg';
 const idCardBackTemplate = '/back-bg.jpg';
@@ -101,7 +102,6 @@ interface FeesModuleProps {
   onDeletePayment?: (id: string) => void;
   onEditPayment?: (payment: FeePayment) => void;
   readOnly?: boolean;
-  onSendAbsentSmsNow?: () => Promise<{ claimed: number; sent: number; errors: string[] }>;
 }
 
 export default function FeesModule({
@@ -123,7 +123,6 @@ export default function FeesModule({
   onDeletePayment,
   onEditPayment,
   readOnly,
-  onSendAbsentSmsNow,
 }: FeesModuleProps) {
   
   // Tab states inside Fees module
@@ -137,8 +136,90 @@ export default function FeesModule({
   const [sendingAbsenceSmsId, setSendingAbsenceSmsId] = useState('');
   const [failedSms, setFailedSms] = useState<PendingSms | null>(null);
   const [smsSending, setSmsSending] = useState(false);
-  const [absentSmsSending, setAbsentSmsSending] = useState(false);
+  const [absentListOpen, setAbsentListOpen] = useState(false);
+  const [absentSendingId, setAbsentSendingId] = useState('');
   const [absentSmsResult, setAbsentSmsResult] = useState('');
+  type QrAttendanceRecord = {
+    student_id: string;
+    student_name: string;
+    class_name: string;
+    attendance_date: string;
+    status: 'Present' | 'Absent' | 'Not Checked Out';
+    check_in_time: string | null;
+    check_out_time: string | null;
+  };
+  const [qrAttendanceRecords, setQrAttendanceRecords] = useState<QrAttendanceRecord[]>([]);
+  const [qrAttendanceLoading, setQrAttendanceLoading] = useState(false);
+  const [qrAttendanceError, setQrAttendanceError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadQrAttendance = async () => {
+      setQrAttendanceLoading(true);
+      setQrAttendanceError('');
+      try {
+        const { data } = await getAuthClient().auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) {
+          throw new Error('Admin session is required to load QR attendance.');
+        }
+        const response = await fetch('/api/attendance?operation=records', {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        const result = await response.json() as { records?: QrAttendanceRecord[]; message?: string };
+        if (!response.ok) throw new Error(result.message || 'QR attendance could not be loaded.');
+        if (!cancelled) setQrAttendanceRecords(Array.isArray(result.records) ? result.records : []);
+      } catch (error) {
+        if (!cancelled) setQrAttendanceError(error instanceof Error ? error.message : 'QR attendance could not be loaded.');
+      } finally {
+        if (!cancelled) setQrAttendanceLoading(false);
+      }
+    };
+    void loadQrAttendance();
+    const interval = window.setInterval(loadQrAttendance, 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const attendanceToday = (() => {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Dhaka',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const value = (type: 'year' | 'month' | 'day') => parts.find((part) => part.type === type)?.value || '';
+    return `${value('year')}-${value('month')}-${value('day')}`;
+  })();
+  const presentStudentIds = new Set(
+    qrAttendanceRecords
+      .filter((record) => record.attendance_date === attendanceToday && record.status !== 'Absent')
+      .map((record) => record.student_id)
+  );
+  const absentStudentsToday = students
+    .filter((student) => student.enrollmentStatus !== 'left' && student.enrollmentStatus !== 'transferred')
+    .filter((student) => !presentStudentIds.has(student.id))
+    .sort((a, b) => String(a.roll ?? '').localeCompare(String(b.roll ?? ''), undefined, { numeric: true, sensitivity: 'base' }));
+
+  const sendAbsentSmsToStudent = async (student: Student) => {
+    setAbsentSmsResult('');
+    setAbsentSendingId(student.id);
+    try {
+      const recipient = formatBangladeshMobile(student.contact);
+      if (!recipient) throw new Error(`${student.name} এর guardian phone number নেই।`);
+      const message = `আসসালামু আলাইকুম, আপনার সন্তান ${student.name} আজ ${attendanceToday}-এ মাদ্রাসায় উপস্থিত হয়নি।\nসামদানিয়া তালিমূল ইসলাম মাদ্রাসা`;
+      const sms = await sendSchoolSms([recipient], message);
+      setAbsentSmsResult(`${student.name}: SMS sent (request ${sms.requestId}).`);
+    } catch (error) {
+      setAbsentSmsResult(`${student.name}: ${error instanceof Error ? error.message : 'SMS পাঠানো যায়নি।'}`);
+    } finally {
+      setAbsentSendingId('');
+    }
+  };
   const sortedStudentAttendance = [...studentAttendanceRecords].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const attendanceByClass = useMemo(() => {
     const groups = new Map<string, StudentAttendanceRecord[]>();
@@ -1748,24 +1829,12 @@ export default function FeesModule({
               <p className="text-[11px] text-stone-500">সব ক্লাসের উপস্থিতির রেকর্ড ও মাসিক ইনভয়েস।</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {!readOnly && onSendAbsentSmsNow && (
+              {!readOnly && (
                 <button
-                  disabled={absentSmsSending}
-                  onClick={async () => {
-                    setAbsentSmsSending(true);
-                    setAbsentSmsResult('');
-                    try {
-                      const result = await onSendAbsentSmsNow();
-                      setAbsentSmsResult(`Absent records claimed: ${result.claimed}; SMS confirmed: ${result.sent}.${result.errors.length ? ` ${result.errors.join(' ')}` : ''}`);
-                    } catch (error) {
-                      setAbsentSmsResult(error instanceof Error ? error.message : 'Absent SMS processing failed.');
-                    } finally {
-                      setAbsentSmsSending(false);
-                    }
-                  }}
+                  onClick={() => setAbsentListOpen((open) => !open)}
                   className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 disabled:opacity-60"
                 >
-                  {absentSmsSending ? 'Processing…' : 'Send Absent SMS Now'}
+                  {absentListOpen ? 'Hide Absent Students' : 'Send Absent SMS Now'}
                 </button>
               )}
               <select
@@ -1805,6 +1874,98 @@ export default function FeesModule({
             </div>
           </div>
           {absentSmsResult && <p role="status" className="rounded-lg border border-stone-200 bg-white p-3 text-xs text-stone-700">{absentSmsResult}</p>}
+          {absentListOpen && (
+            <div className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm">
+              <div className="border-b border-amber-100 bg-amber-50 px-4 py-3">
+                <h3 className="text-sm font-bold text-amber-900">আজকের অনুপস্থিত শিক্ষার্থী ({attendanceToday})</h3>
+                <p className="mt-0.5 text-[10px] text-amber-700">প্রত্যেক শিক্ষার্থীর জন্য আলাদা SMS পাঠান। এই তালিকা QR হাজিরা রেকর্ড দেখে তৈরি হয়েছে।</p>
+              </div>
+              {absentStudentsToday.length === 0 ? (
+                <p className="p-4 text-xs text-stone-500">আজকের অনুপস্থিত শিক্ষার্থী নেই।</p>
+              ) : (
+                <div className="divide-y divide-stone-100">
+                  {absentStudentsToday.map((student, index) => (
+                    <div key={student.id} className="flex items-center gap-3 px-4 py-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-50 text-[10px] font-bold text-red-700">
+                        {index + 1}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-[#2c332d]">{student.name}</p>
+                        <p className="text-[10px] text-stone-500">{student.class} · রোল {student.roll || '—'} · {student.contact || 'ফোন নম্বর নেই'}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={absentSendingId === student.id}
+                        onClick={() => void sendAbsentSmsToStudent(student)}
+                        className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[10px] font-bold text-amber-800 disabled:opacity-60"
+                      >
+                        {absentSendingId === student.id ? 'Sending…' : 'Send SMS'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#2c332d]">QR Student Attendance (QR ছাত্র উপস্থিতি)</h3>
+                <p className="text-[10px] text-stone-500">Student ID Card scan থেকে রেকর্ড করা উপস্থিতি</p>
+              </div>
+              {qrAttendanceLoading && <span className="text-[10px] font-bold text-stone-400">Loading…</span>}
+            </div>
+            {qrAttendanceError ? (
+              <p role="alert" className="p-4 text-xs text-red-700">{qrAttendanceError}</p>
+            ) : qrAttendanceRecords.filter((record) => record.attendance_date.startsWith(attendanceMonthPrefix)).length === 0 ? (
+              <p className="p-4 text-xs text-stone-500">এই মাসের QR হাজিরা রেকর্ড নেই।</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-xs">
+                  <thead className="bg-stone-50 text-stone-600">
+                    <tr>
+                      <th className="px-4 py-2.5 text-left">তারিখ</th>
+                      <th className="px-4 py-2.5 text-left">শিক্ষার্থী</th>
+                      <th className="px-4 py-2.5 text-left">ক্লাস</th>
+                      <th className="px-4 py-2.5 text-left">স্ট্যাটাস</th>
+                      <th className="px-4 py-2.5 text-left">আগমন</th>
+                      <th className="px-4 py-2.5 text-left">প্রস্থান</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {qrAttendanceRecords
+                      .filter((record) => record.attendance_date.startsWith(attendanceMonthPrefix))
+                      .sort((a, b) => b.attendance_date.localeCompare(a.attendance_date) || a.student_name.localeCompare(b.student_name))
+                      .map((record) => (
+                        <tr key={`${record.student_id}-${record.attendance_date}`}>
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono text-stone-600">{record.attendance_date}</td>
+                          <td className="px-4 py-2.5 font-bold text-[#2c332d]">{record.student_name}</td>
+                          <td className="px-4 py-2.5 text-stone-600">{record.class_name}</td>
+                          <td className="px-4 py-2.5">
+                            <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${
+                              record.status === 'Present'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : record.status === 'Absent'
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-amber-100 text-amber-700'
+                            }`}>
+                              {record.status}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-stone-600">
+                            {record.check_in_time ? new Date(record.check_in_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-stone-600">
+                            {record.check_out_time ? new Date(record.check_out_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
 
           {attendanceByClass.length === 0 ? (
             <div className="bg-white rounded-xl border border-stone-200 shadow-sm p-5">

@@ -24,9 +24,10 @@ interface StudentQrAttendancePageProps {
   accountType: 'teacher' | 'staff';
   onBack: () => void;
   onOwnAttendanceScan?: (raw: string) => AttendanceScanResult;
+  onTeacherAttendanceScan?: (raw: string) => AttendanceScanResult | null;
 }
 
-export default function StudentQrAttendancePage({ account, accountType, onBack, onOwnAttendanceScan }: StudentQrAttendancePageProps) {
+export default function StudentQrAttendancePage({ account, accountType, onBack, onOwnAttendanceScan, onTeacherAttendanceScan }: StudentQrAttendancePageProps) {
   const [cameraOpen, setCameraOpen] = useState(true);
   const [scanKey, setScanKey] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -53,6 +54,15 @@ export default function StudentQrAttendancePage({ account, accountType, onBack, 
       setCameraOpen(false);
       setBusy(false);
       return;
+    }
+    if (onTeacherAttendanceScan) {
+      const teacherResult = onTeacherAttendanceScan(raw);
+      if (teacherResult) {
+        setOwnAttendanceResult(teacherResult);
+        setCameraOpen(false);
+        setBusy(false);
+        return;
+      }
     }
     try {
       const response = await fetch('/api/attendance', {
@@ -149,7 +159,11 @@ export default function StudentQrAttendancePage({ account, accountType, onBack, 
                     ? 'শিক্ষক উপস্থিতি — প্রস্থান'
                     : ownAttendanceResult.status === 'wrongtime'
                       ? 'আপনি সঠিক সময়ে আসুন'
-                      : 'শিক্ষক উপস্থিতি ইতিমধ্যে রেকর্ড হয়েছে'}
+                      : ownAttendanceResult.status === 'onleave'
+                        ? 'এই শিক্ষক আজ ছুটিতে আছেন'
+                        : ownAttendanceResult.status === 'already'
+                          ? 'শিক্ষক উপস্থিতি ইতিমধ্যে রেকর্ড হয়েছে'
+                          : 'শিক্ষক উপস্থিতি যাচাই করা যায়নি'}
               </p>
             </div>
           </section>
@@ -176,7 +190,12 @@ export default function StudentQrAttendancePage({ account, accountType, onBack, 
                 {reply.status === 'checked_out' && reply.checkOutTime && <p className="mt-1 text-xs text-stone-500">Check-out: {formatAttendanceTime(reply.checkOutTime)}</p>}
               </div>
             </div>
-            {reply.smsError && <p role="alert" className="mx-5 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Attendance saved. SMS was not confirmed: {reply.smsError}</p>}
+                {(reply.status === 'checked_in' || reply.status === 'checked_out') && !reply.smsError && (
+                  <p role="status" className="mx-5 mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                    Attendance saved. Guardian SMS sent automatically.
+                  </p>
+                )}
+                {reply.smsError && <p role="alert" className="mx-5 mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Attendance saved. SMS was not confirmed: {reply.smsError}</p>}
             <div className="p-5 pt-0">
               <button onClick={beginNextScan} className="w-full rounded-xl bg-[#4a5d4e] px-4 py-3 text-sm font-bold text-white">Ready for Next Scan</button>
             </div>

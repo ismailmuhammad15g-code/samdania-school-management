@@ -313,6 +313,9 @@ export async function handleStudentAttendanceRequest(request: Request): Promise<
     if (operation === 'absent') {
       const cronSecret = env('ATTENDANCE_CRON_SECRET') ?? env('CRON_SECRET');
       const cronAuthorized = Boolean(cronSecret && request.headers.get('authorization') === `Bearer ${cronSecret}`);
+      if (cronAuthorized) {
+        return json({ message: 'Automatic absence SMS is disabled. Send absent SMS manually from the attendance panel.' }, 403);
+      }
       const manualAuthorized = !cronAuthorized && await authorizeAdmin(request);
       if (!cronAuthorized && !manualAuthorized) return json({ message: 'Attendance absence processing requires the cron secret or an authorized school admin.' }, 401);
 

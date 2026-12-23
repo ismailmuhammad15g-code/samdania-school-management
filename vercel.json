@@ -11,9 +11,6 @@
       "maxDuration": 60
     }
   },
-  "crons": [
-    { "path": "/api/attendance?operation=absent", "schedule": "0 17 * * *" }
-  ],
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
