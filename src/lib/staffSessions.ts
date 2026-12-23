@@ -5,7 +5,11 @@ export const STAFF_SESSION_STORAGE_KEY = 'samdani_staff_session_v1';
 
 function getStorage(): Storage | null {
   if (typeof window === 'undefined') return null;
-  return window.localStorage;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function createStaffPortalSession(account: StaffAccount): StaffPortalSession {
@@ -50,9 +54,17 @@ export function loadStaffPortalSession(): StaffPortalSession | null {
 }
 
 export function persistStaffPortalSession(session: StaffPortalSession): void {
-  getStorage()?.setItem(STAFF_SESSION_STORAGE_KEY, JSON.stringify(session));
+  try {
+    getStorage()?.setItem(STAFF_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Session can remain valid in memory when storage is blocked.
+  }
 }
 
 export function clearStaffPortalSession(): void {
-  getStorage()?.removeItem(STAFF_SESSION_STORAGE_KEY);
+  try {
+    getStorage()?.removeItem(STAFF_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions during logout.
+  }
 }

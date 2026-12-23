@@ -69,6 +69,7 @@ import MissingFilloutsPage from './components/MissingFilloutsPage';
 import StudentPromotionModule from './components/StudentPromotionModule';
 import AppDownloadQrPage from './components/AppDownloadQrPage';
 import StudentQrAttendancePage from './components/StudentQrAttendancePage';
+import OfficeAttendanceGate from './components/OfficeAttendanceGate';
 import { tabToPath, pathToTab, type AppTab } from './lib/routes';
 import type { AgentActions } from './lib/aiTools';
 import { isStudentActive } from './lib/studentEnrollment';
@@ -240,7 +241,7 @@ function SchoolApp() {
   const [salaryVisibleTeachers, setSalaryVisibleTeachers] = useState<string[]>([]);
   const [teacherSession, setTeacherSession] = useState<TeacherPortalSession | null>(null);
   const [staffSession, setStaffSession] = useState<StaffPortalSession | null>(null);
-  const [preAuthView, setPreAuthView] = useState<'onboarding' | 'adminRole' | 'adminLogin' | 'viewerGate' | 'teacherAuth' | 'staffAuth'>('onboarding');
+  const [preAuthView, setPreAuthView] = useState<'onboarding' | 'adminRole' | 'adminLogin' | 'viewerGate' | 'teacherAuth' | 'staffAuth' | 'officeAttendanceGate' | 'officeAttendanceScanner'>('onboarding');
   const [teacherView, setTeacherView] = useState<'dashboard' | 'settings'>('dashboard');
   const [settingsUnlocked, setSettingsUnlocked] = useState(false);
   const [attendanceRouteToken, setAttendanceRouteToken] = useState<string | null>(null);
@@ -2157,12 +2158,62 @@ function SchoolApp() {
         />
       );
     }
+    if (preAuthView === 'officeAttendanceGate') {
+      return (
+        <OfficeAttendanceGate
+          onSuccess={() => setPreAuthView('officeAttendanceScanner')}
+          onBack={() => setPreAuthView('onboarding')}
+        />
+      );
+    }
+    if (preAuthView === 'officeAttendanceScanner') {
+      const scannerTeacher = teacherAccounts.find((account) =>
+        account.registered && account.status === 'verified' && isAttendanceScannerAccount(account)
+      );
+      const scannerStaff = !scannerTeacher
+        ? staffAccounts.find((account) => account.status === 'approved' && isAttendanceScannerAccount(account))
+        : undefined;
+      const scannerAccount = scannerTeacher ?? scannerStaff;
+
+      if (!scannerAccount) {
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-[#f8f7f4] p-6 text-center">
+            <div className="max-w-sm rounded-2xl border border-amber-200 bg-white p-6 shadow-sm">
+              <h1 className="text-base font-bold text-amber-800">অফিস হাজিরা অ্যাকাউন্ট নেই</h1>
+              <p className="mt-2 text-sm text-stone-600">নাম বা ইমেইল-এ “হাজিরা” বা “attendance” রেখে একটি approved teacher/staff account তৈরি করুন।</p>
+              <button
+                type="button"
+                onClick={() => setPreAuthView('onboarding')}
+                className="mt-4 w-full rounded-lg border border-[#3d4d41] bg-[#4a5d4e] px-4 py-2.5 text-sm font-bold text-white"
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      const accountType = scannerTeacher ? 'teacher' : 'staff';
+      return (
+        <StudentQrAttendancePage
+          account={scannerAccount}
+          accountType={accountType}
+          onBack={() => setPreAuthView('onboarding')}
+          onOwnAttendanceScan={(raw) => handleAttendanceScan(
+            scannerAccount.id,
+            scannerAccount.fullName,
+            raw,
+          )}
+        />
+      );
+    }
     // Default: onboarding / welcome screen
     return (
       <Onboarding
         onSelectTeacher={() => setPreAuthView('teacherAuth')}
         onSelectStaff={() => setPreAuthView('staffAuth')}
         onSelectAdmin={() => setPreAuthView('adminRole')}
+        onSelectOfficeAttendance={() => setPreAuthView('officeAttendanceGate')}
       />
     );
   }

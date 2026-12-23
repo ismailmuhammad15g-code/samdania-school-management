@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import logo2 from '../assets/images/logo2.png';
-import { GraduationCap, UserCog, Users, Loader2, ChevronRight } from 'lucide-react';
+import { GraduationCap, UserCog, Users, Loader2, ChevronRight, ScanLine } from 'lucide-react';
 
 interface OnboardingProps {
   onSelectTeacher: () => void;
   onSelectStaff: () => void;
   onSelectAdmin: () => void;
+  onSelectOfficeAttendance: () => void;
 }
 
-export default function Onboarding({ onSelectTeacher, onSelectStaff, onSelectAdmin }: OnboardingProps) {
+export default function Onboarding({ onSelectTeacher, onSelectStaff, onSelectAdmin, onSelectOfficeAttendance }: OnboardingProps) {
   const [loadingRole, setLoadingRole] = useState<'teacher' | 'staff' | null>(null);
 
   const handleTeacher = () => {
@@ -114,6 +115,22 @@ export default function Onboarding({ onSelectTeacher, onSelectStaff, onSelectAdm
               </span>
             </span>
             {loadingRole === 'staff' ? <Loader2 className="h-5 w-5 animate-spin text-[#4a5d4e]" /> : <ChevronRight className="h-5 w-5 text-stone-300 group-hover:translate-x-0.5 transition-transform" />}
+          </button>
+
+          <button
+            onClick={onSelectOfficeAttendance}
+            className="group w-full flex items-center justify-between gap-3 bg-white hover:bg-stone-50 active:scale-[0.98] text-[#2c332d] rounded-xl px-4 py-3.5 shadow-sm border border-stone-200 transition-all cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <span className="p-2 rounded-lg bg-emerald-100">
+                <ScanLine className="h-5 w-5 text-emerald-700" />
+              </span>
+              <span className="text-left">
+                <span className="block text-sm font-semibold">অফিস এট্টেনডেন্স</span>
+                <span className="block text-[10px] text-stone-500">Office Attendance · QR Scan</span>
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-stone-300 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
 

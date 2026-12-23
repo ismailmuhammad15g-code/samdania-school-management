@@ -49,13 +49,9 @@ export default function TeacherAuth({ accounts, onCreateAccount, onLogin, onBack
     setLoading(true);
     setTimeout(() => {
       const normalized = loginId.trim().toUpperCase();
-      const match = accounts.find((a) =>
-        a.id.toUpperCase() === normalized
-          ? !a.password || a.password === password
-          : password
-            ? a.email.toLowerCase() === loginId.trim().toLowerCase() && a.password === password
-            : false
-      );
+      // Teacher ID login is intentionally passwordless. The UI and issued
+      // session use the teacher's STM-ID as the account identifier.
+      const match = accounts.find((a) => a.id.toUpperCase() === normalized);
       if (!match) {
         setLoading(false);
         setError('Invalid email or password. Please try again.');

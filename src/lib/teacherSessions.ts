@@ -17,8 +17,12 @@ function makeSessionId(): string {
 }
 
 function getSessionStorage(): SessionStorageLike | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
-  return window.localStorage;
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function createTeacherPortalSession(account: TeacherAccount): TeacherPortalSession {
@@ -62,10 +66,18 @@ export function loadTeacherPortalSession(storage: SessionStorageLike | null = ge
 
 export function persistTeacherPortalSession(session: TeacherPortalSession, storage: SessionStorageLike | null = getSessionStorage()): void {
   if (!storage) return;
-  storage.setItem(TEACHER_SESSION_STORAGE_KEY, JSON.stringify(session));
+  try {
+    storage.setItem(TEACHER_SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Session can remain valid in memory when storage is blocked.
+  }
 }
 
 export function clearTeacherPortalSession(storage: SessionStorageLike | null = getSessionStorage()): void {
   if (!storage) return;
-  storage.removeItem(TEACHER_SESSION_STORAGE_KEY);
+  try {
+    storage.removeItem(TEACHER_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions during logout.
+  }
 }
