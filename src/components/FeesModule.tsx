@@ -2194,7 +2194,7 @@ export default function FeesModule({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-stone-500 font-bold mb-0.5">Electricity (৳)</label>
+                    <label className="block text-[10px] text-stone-500 font-bold mb-0.5">Electricity (৳) ( বছরে ১বার )</label>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -2205,7 +2205,7 @@ export default function FeesModule({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-stone-500 font-bold mb-0.5">Water (৳)</label>
+                    <label className="block text-[10px] text-stone-500 font-bold mb-0.5">Water (৳) ( বছরে ১বার )</label>
                     <input
                       type="text"
                       inputMode="decimal"
