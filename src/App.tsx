@@ -269,6 +269,7 @@ function SchoolApp() {
       const v = dbGet(key);
       if (v == null) return fallback;
       try {
+        if (Array.isArray(fallback) && !Array.isArray(v)) return fallback;
         return transform ? transform(v) : (v as T);
       } catch {
         return fallback;

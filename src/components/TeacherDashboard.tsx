@@ -38,7 +38,14 @@ interface TeacherDashboardProps {
 
 export default function TeacherDashboard({ session, account, staffRecord, routines, leaves, salaryPayments, allTeachers, onRequestTeacherLeave, salaryVisible, onToggleSalaryVisible, onOpenSettings, onLogout, onDeleteAccount, qrSet, todayRecord, attendanceRecords, onScan, students, academicClasses, studentAttendanceRecords, onSubmitStudentAttendance, isScannerAccount = false }: TeacherDashboardProps) {
   const initial = (account?.fullName || session.fullName || 'T').trim().charAt(0).toUpperCase();
-  const myRoutines = routines.filter((r) => r.teacherId === account?.id);
+  const safeRoutines = Array.isArray(routines) ? routines : [];
+  const safeLeaves = Array.isArray(leaves) ? leaves : [];
+  const safeSalaryPayments = Array.isArray(salaryPayments) ? salaryPayments : [];
+  const safeAllTeachers = Array.isArray(allTeachers) ? allTeachers : [];
+  const safeStudents = Array.isArray(students) ? students : [];
+  const safeAcademicClasses = Array.isArray(academicClasses) ? academicClasses : [];
+  const safeStudentAttendanceRecords = Array.isArray(studentAttendanceRecords) ? studentAttendanceRecords : [];
+  const myRoutines = safeRoutines.filter((r) => r.teacherId === account?.id);
   const isVerifiedTeacher = Boolean(account?.registered && account?.status === 'verified');
   const isPendingRegistration = Boolean(account && (!account.registered || account.status !== 'verified'));
 
@@ -71,13 +78,13 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
     return new Date(y, m - 1, d);
   };
   const myLeave = account?.id
-    ? leaves.find((l) => l.teacherId === account.id && (l.status === undefined || l.status === 'approved') && l.startDate <= todayISO && todayISO <= l.endDate)
+    ? safeLeaves.find((l) => l.teacherId === account.id && (l.status === undefined || l.status === 'approved') && l.startDate <= todayISO && todayISO <= l.endDate)
     : undefined;
   const pendingLeave = account?.id
-    ? leaves.find((l) => l.teacherId === account.id && l.status === 'pending')
+    ? safeLeaves.find((l) => l.teacherId === account.id && l.status === 'pending')
     : undefined;
   const deniedLeave = account?.id
-    ? [...leaves]
+    ? [...safeLeaves]
         .filter((l) => l.teacherId === account.id && l.status === 'denied')
         .sort((a, b) => (b.decidedAt || '').localeCompare(a.decidedAt || ''))[0]
     : undefined;
@@ -93,12 +100,12 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
   const currentYear = new Date().getFullYear();
   const currentMonthIndex = new Date().getMonth();
   const receivedThisMonth = staffRecord
-    ? salaryPayments
+    ? safeSalaryPayments
         .filter((p) => p.teacherStaffId === staffRecord.id && p.month === currentMonth && p.year === currentYear)
         .reduce((sum, p) => sum + p.netPaid, 0)
     : 0;
   const remainingAllMonths = staffRecord
-    ? getSalaryBalance(staffRecord, salaryPayments, currentMonth, currentYear, account?.createdAt).remaining
+    ? getSalaryBalance(staffRecord, safeSalaryPayments, currentMonth, currentYear, account?.createdAt).remaining
     : 0;
   const remainingThisMonth = staffRecord ? Math.max(0, staffRecord.baseSalary - receivedThisMonth) : 0;
   const isFullyPaidThisMonth = staffRecord ? remainingThisMonth <= 0 : false;
@@ -136,19 +143,19 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
       const cur = prev[studentId] || { tutorial: false, general: false };
       return { ...prev, [studentId]: { ...cur, [kind]: !cur[kind] } };
     });
-  const visibleTeachers = allTeachers.filter((t) =>
+  const visibleTeachers = safeAllTeachers.filter((t) =>
     t.fullName.toLowerCase().includes(teacherSearch.toLowerCase()) ||
     (t.designation || '').toLowerCase().includes(teacherSearch.toLowerCase())
   );
   const ownAvatar = account ?? { fullName: session.fullName };
   const studentClassList = useMemo(() => {
-    const list = students.filter((s) => isClassMatch(s.class, selectedClass));
+    const list = safeStudents.filter((s) => isClassMatch(s.class, selectedClass));
     return list.sort((a, b) => String(a.roll ?? '').localeCompare(String(b.roll ?? ''), undefined, { numeric: true, sensitivity: 'base' }));
-  }, [students, selectedClass]);
+  }, [safeStudents, selectedClass]);
   const classRecord = useMemo(() => {
     if (!selectedClass) return null;
-    return studentAttendanceRecords.find((r) => r.className === selectedClass && r.date === todayISO) || null;
-  }, [studentAttendanceRecords, selectedClass, todayISO]);
+    return safeStudentAttendanceRecords.find((r) => r.className === selectedClass && r.date === todayISO) || null;
+  }, [safeStudentAttendanceRecords, selectedClass, todayISO]);
   // A class may be marked only ONCE per day — by the first teacher who submits.
   // Once a record exists for this class+date, it is locked for everyone until tomorrow.
   const classLocked = Boolean(classRecord);
@@ -495,7 +502,7 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
                     <div className="w-full max-w-md space-y-2">
                       <p className="text-center text-[11px] font-bold uppercase tracking-wide text-stone-400">Select a class (একটি ক্লাস নির্বাচন করুন)</p>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {academicClasses.map((cls) => (
+                        {safeAcademicClasses.map((cls) => (
                           <button
                             key={cls}
                             onClick={() => { setSelectedClass(cls); setShowClassPicker(false); }}
@@ -798,7 +805,7 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
                       setLeaveRequestError('The end date must be on or after the start date.');
                       return;
                     }
-                    const overlapsExisting = leaves.some((leave) =>
+                    const overlapsExisting = safeLeaves.some((leave) =>
                       leave.teacherId === account.id &&
                       (leave.status === undefined || leave.status === 'pending' || leave.status === 'approved') &&
                       leave.startDate <= leaveRequest.endDate &&
