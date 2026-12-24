@@ -1674,8 +1674,20 @@ function SchoolApp() {
         account.status !== 'rejected' &&
         (candidate.toUpperCase() === id || scanned.toUpperCase().includes(id));
     });
-    if (!teacher) return null;
-    return handleAttendanceScan(teacher.id, teacher.fullName, teacher.id);
+    if (teacher) {
+      return handleAttendanceScan(teacher.id, teacher.fullName, teacher.id);
+    }
+
+    const staff = staffAccounts.find((account) => {
+      const id = account.id.toUpperCase();
+      return account.status === 'approved' &&
+        (candidate.toUpperCase() === id || scanned.toUpperCase().includes(id));
+    });
+    if (staff) {
+      return handleAttendanceScan(staff.id, staff.fullName, staff.id);
+    }
+
+    return null;
   };
 
   const handleSubmitStudentAttendance = (payload: {

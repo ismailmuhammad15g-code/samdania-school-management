@@ -42,7 +42,10 @@ export const getSalaryBalance = (
   const totalPaid = throughKey === null
     ? 0
     : payments.reduce((sum, payment) => {
-        if (payment.teacherStaffId !== staff.id) return sum;
+        const sameTeacher =
+          payment.teacherStaffId === staff.id ||
+          payment.teacherStaffName?.trim().toLowerCase() === staff.name?.trim().toLowerCase();
+        if (!sameTeacher) return sum;
         const paymentKey = salaryMonthKey(payment.month, payment.year);
         return paymentKey !== null && paymentKey >= firstMonthKey && paymentKey <= throughKey
           ? sum + Math.max(0, payment.netPaid)

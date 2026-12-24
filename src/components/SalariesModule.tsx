@@ -620,9 +620,18 @@ function SalariesModuleContent({
 
   const disburseAmount = parseNumberWithBengaliSupport(disburseData.amount) || 0;
 
-  const getMonthStatus = (staffId: string, month: string, year: number) => {
-    const payments = salaryPayments.filter(
-      p => p.teacherStaffId === staffId && p.month === month && p.year === year
+  const getMonthStatus = (staff: TeacherStaff, month: string, year: number) => {
+    const linkedAccount = teacherAccounts.find((account) =>
+      (staff.email && account.email && account.email.toLowerCase() === staff.email.toLowerCase()) ||
+      account.fullName.trim().toLowerCase() === staff.name.trim().toLowerCase()
+    );
+    const staffIds = new Set([staff.id, linkedAccount?.id].filter((id): id is string => Boolean(id)));
+    const staffName = staff.name.trim().toLowerCase();
+    const payments = salaryPayments.filter((payment) =>
+      (staffIds.has(payment.teacherStaffId) ||
+        payment.teacherStaffName?.trim().toLowerCase() === staffName) &&
+      payment.month === month &&
+      payment.year === year
     );
     const totalDisbursed = payments.reduce((sum, p) => sum + p.netPaid, 0);
     return { payments, totalDisbursed };
@@ -633,9 +642,10 @@ function SalariesModuleContent({
 
   const staffMonthStatus = useMemo(() => {
     return teachersStaff.map(t => {
-      const { totalDisbursed } = getMonthStatus(t.id, currentMonth, currentYear);
-      const remaining = t.baseSalary - totalDisbursed;
-      return { ...t, totalDisbursed, remaining: Math.max(0, remaining), isFullyDisbursed: remaining <= 0 };
+      const { totalDisbursed } = getMonthStatus(t, currentMonth, currentYear);
+      const remaining = Math.max(0, t.baseSalary - totalDisbursed);
+      const isFullyDisbursed = t.baseSalary > 0 && totalDisbursed >= t.baseSalary;
+      return { ...t, totalDisbursed, remaining, isFullyDisbursed };
     });
   }, [teachersStaff, salaryPayments, currentMonth, currentYear]);
 
@@ -854,7 +864,7 @@ function SalariesModuleContent({
                     </tr>
                   ) : (
                     filteredStaff.map((s) => {
-                      const { totalDisbursed } = getMonthStatus(s.id, currentMonth, currentYear);
+                      const { totalDisbursed } = getMonthStatus(s, currentMonth, currentYear);
                       const remaining = Math.max(0, s.baseSalary - totalDisbursed);
                       const isFullyDisbursed = remaining <= 0;
                       const isPartial = totalDisbursed > 0 && !isFullyDisbursed;
@@ -2418,17 +2428,22 @@ export default function SalariesModule(props: SalariesModuleProps) {
     ...props.staffAccounts.map((account) => account.id),
   ]);
   const rosterIds = new Set(staffRoster.map((record) => record.id));
+  const rosterNames = new Set(staffRoster.map((record) => record.name.trim().toLowerCase()).filter(Boolean));
   const staffAttendance = props.attendanceRecords.filter((record) => staffIds.has(record.teacherId));
 
   if (!props.staffOnly) {
     const teacherAccounts = props.teacherAccounts.filter((account) => !isNonTeachingPortalAccount(account));
     const teacherIds = new Set(teacherAccounts.map((account) => account.id));
     const teacherRosterIds = new Set(teacherRoster.map((record) => record.id));
+    const teacherRosterNames = new Set(teacherRoster.map((record) => record.name.trim().toLowerCase()).filter(Boolean));
     return (
       <SalariesModuleContent
         {...props}
         teachersStaff={teacherRoster}
-        salaryPayments={props.salaryPayments.filter((payment) => teacherRosterIds.has(payment.teacherStaffId))}
+        salaryPayments={props.salaryPayments.filter((payment) =>
+          teacherRosterIds.has(payment.teacherStaffId) ||
+          teacherRosterNames.has(payment.teacherStaffName?.trim().toLowerCase())
+        )}
         teacherAccounts={teacherAccounts}
         staffAccounts={[]}
         teacherLeaves={props.teacherLeaves.filter((leave) => teacherIds.has(leave.teacherId))}
@@ -2442,7 +2457,10 @@ export default function SalariesModule(props: SalariesModuleProps) {
     <SalariesModuleContent
       {...props}
       teachersStaff={staffRoster}
-      salaryPayments={props.salaryPayments.filter((payment) => rosterIds.has(payment.teacherStaffId))}
+      salaryPayments={props.salaryPayments.filter((payment) =>
+        rosterIds.has(payment.teacherStaffId) ||
+        rosterNames.has(payment.teacherStaffName?.trim().toLowerCase())
+      )}
       teacherAccounts={[]}
       teacherRoutines={[]}
       teacherLeaves={props.teacherLeaves.filter((leave) => staffIds.has(leave.teacherId))}

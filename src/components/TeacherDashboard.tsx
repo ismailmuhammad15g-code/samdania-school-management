@@ -101,7 +101,12 @@ export default function TeacherDashboard({ session, account, staffRecord, routin
   const currentMonthIndex = new Date().getMonth();
   const receivedThisMonth = staffRecord
     ? safeSalaryPayments
-        .filter((p) => p.teacherStaffId === staffRecord.id && p.month === currentMonth && p.year === currentYear)
+        .filter((p) =>
+          (p.teacherStaffId === staffRecord.id ||
+            p.teacherStaffName?.trim().toLowerCase() === staffRecord.name.trim().toLowerCase()) &&
+          p.month === currentMonth &&
+          p.year === currentYear
+        )
         .reduce((sum, p) => sum + p.netPaid, 0)
     : 0;
   const remainingAllMonths = staffRecord

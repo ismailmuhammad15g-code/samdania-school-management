@@ -46,7 +46,12 @@ export default function StaffDashboard({
   const pendingLeave = myLeaves.find((leave) => leave.status === 'pending');
   const todayRecord = attendanceRecords.find((record) => record.teacherId === account.id && record.date === today) || null;
   const paidThisMonth = staffRecord
-    ? salaryPayments.filter((payment) => payment.teacherStaffId === staffRecord.id && payment.month === MONTHS[now.getMonth()] && payment.year === now.getFullYear()).reduce((sum, payment) => sum + payment.netPaid, 0)
+    ? salaryPayments.filter((payment) =>
+        (payment.teacherStaffId === staffRecord.id ||
+          payment.teacherStaffName?.trim().toLowerCase() === staffRecord.name.trim().toLowerCase()) &&
+        payment.month === MONTHS[now.getMonth()] &&
+        payment.year === now.getFullYear()
+      ).reduce((sum, payment) => sum + payment.netPaid, 0)
     : 0;
   const remaining = useMemo(() => {
     if (!staffRecord) return 0;
