@@ -6,7 +6,7 @@ import PasswordConfirmModal from './PasswordConfirmModal';
 import { parseNumberWithBengaliSupport, formatBangladeshMobile } from '../lib/digitUtils';
 import { getSalaryBalance } from '../lib/salary';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
-import { uploadStudentPhoto } from '../lib/imgbb';
+import { makeSignatureTransparent, uploadStudentPhoto } from '../lib/imgbb';
 import { toDataURL as qrToDataURL } from 'qrcode';
 import { 
   Briefcase, 
@@ -186,7 +186,6 @@ function SalariesModuleContent({
         <div class="name">${escapeHtml(teacher.fullName)}</div>
         <div class="designation">পদবি: ${escapeHtml(teacher.designation || '—')}</div>
         <div class="details"><p>আইডি নং: ${escapeHtml(teacher.id)}</p><p>মোবাইল: ${escapeHtml(teacher.contact || '—')}</p></div>
-        ${teacher.signatureUrl ? `<div class="signature"><img src="${escapeHtml(teacher.signatureUrl)}" alt="Signature"><span class="signature-label">স্বাক্ষর</span></div>` : ''}
         ${teacher.signatureUrl ? `<div class="signature"><img src="${escapeHtml(teacher.signatureUrl)}" alt="Signature"><span class="signature-label">স্বাক্ষর</span></div>` : ''}
       </article>
       <article class="card">
@@ -2091,7 +2090,8 @@ function SalariesModuleContent({
                       if (!file) return;
                       setSignatureUploading(true);
                       try {
-                        const url = await uploadStudentPhoto(file);
+                        const transparentFile = await makeSignatureTransparent(file);
+                        const url = await uploadStudentPhoto(transparentFile);
                         setProfileDraft((draft) => ({ ...draft, signatureUrl: url }));
                       } catch (error) {
                         alert(error instanceof Error ? error.message : 'স্বাক্ষর আপলোড হয়নি।');
