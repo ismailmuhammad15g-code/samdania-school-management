@@ -643,8 +643,9 @@ function SalariesModuleContent({
   const staffMonthStatus = useMemo(() => {
     return teachersStaff.map(t => {
       const { totalDisbursed } = getMonthStatus(t, currentMonth, currentYear);
-      const remaining = Math.max(0, t.baseSalary - totalDisbursed);
-      const isFullyDisbursed = t.baseSalary > 0 && totalDisbursed >= t.baseSalary;
+      const monthlySalary = Number.isFinite(t.baseSalary) ? Math.max(0, t.baseSalary) : 0;
+      const remaining = monthlySalary > 0 ? Math.max(0, monthlySalary - totalDisbursed) : 0;
+      const isFullyDisbursed = monthlySalary <= 0 || totalDisbursed >= monthlySalary;
       return { ...t, totalDisbursed, remaining, isFullyDisbursed };
     });
   }, [teachersStaff, salaryPayments, currentMonth, currentYear]);
@@ -652,7 +653,7 @@ function SalariesModuleContent({
   const pendingStaff = useMemo(() => staffMonthStatus.filter(t => !t.isFullyDisbursed), [staffMonthStatus]);
 
   const monthSummary = useMemo(() => {
-    const totalDue = teachersStaff.reduce((sum, t) => sum + t.baseSalary, 0);
+    const totalDue = teachersStaff.reduce((sum, t) => sum + (Number.isFinite(t.baseSalary) ? Math.max(0, t.baseSalary) : 0), 0);
     const totalDisbursed = staffMonthStatus.reduce((sum, t) => sum + t.totalDisbursed, 0);
     const totalRemaining = Math.max(0, totalDue - totalDisbursed);
     return { totalDue, totalDisbursed, totalRemaining, staffCount: teachersStaff.length };
@@ -865,8 +866,9 @@ function SalariesModuleContent({
                   ) : (
                     filteredStaff.map((s) => {
                       const { totalDisbursed } = getMonthStatus(s, currentMonth, currentYear);
-                      const remaining = Math.max(0, s.baseSalary - totalDisbursed);
-                      const isFullyDisbursed = remaining <= 0;
+                      const monthlySalary = Number.isFinite(s.baseSalary) ? Math.max(0, s.baseSalary) : 0;
+                      const remaining = monthlySalary > 0 ? Math.max(0, monthlySalary - totalDisbursed) : 0;
+                      const isFullyDisbursed = monthlySalary <= 0 || totalDisbursed >= monthlySalary;
                       const isPartial = totalDisbursed > 0 && !isFullyDisbursed;
                       const staffPhoto = photoUrlFor(s.email, s.name);
 
@@ -1085,11 +1087,11 @@ function SalariesModuleContent({
                       <div className="w-20 h-1.5 bg-stone-200 rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-gradient-to-r from-red-500 to-amber-400 rounded-full transition-all"
-                          style={{ width: `${Math.min(100, (t.totalDisbursed / t.baseSalary) * 100)}%` }}
+                          style={{ width: `${t.baseSalary > 0 ? Math.min(100, (t.totalDisbursed / t.baseSalary) * 100) : 0}%` }}
                         />
                       </div>
                       <span className="text-[10px] font-mono text-stone-500 w-10 text-right">
-                        {Math.round((t.totalDisbursed / t.baseSalary) * 100)}%
+                        {t.baseSalary > 0 ? Math.round((t.totalDisbursed / t.baseSalary) * 100) : 0}%
                       </span>
                       {!readOnly && (
                         <button
