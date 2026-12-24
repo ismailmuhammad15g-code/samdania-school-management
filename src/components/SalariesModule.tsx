@@ -76,7 +76,7 @@ interface SalariesModuleProps {
 }
 
 function SalariesModuleContent({
-  teachersStaff,
+  teachersStaff: teacherStaffProp,
   salaryPayments,
   paymentMethods,
   teacherAccounts,
@@ -104,6 +104,38 @@ function SalariesModuleContent({
   readOnly,
   staffOnly = false,
 }: SalariesModuleProps) {
+  const teachersStaff = useMemo(() => {
+    const deduplicated = new Map<string, TeacherStaff>();
+    for (const staff of teacherStaffProp) {
+      const emailKey = staff.email?.trim().toLowerCase();
+      const nameKey = staff.name?.trim().toLowerCase();
+      const key = emailKey ? `email:${emailKey}` : `name:${nameKey}`;
+      const existing = deduplicated.get(key);
+      if (!existing || staff.baseSalary >= existing.baseSalary) deduplicated.set(key, staff);
+    }
+    for (const account of teacherAccounts) {
+      if (!account.registered) continue;
+      const emailKey = account.email?.trim().toLowerCase();
+      const nameKey = account.fullName?.trim().toLowerCase();
+      const key = emailKey ? `email:${emailKey}` : `name:${nameKey}`;
+      if (!deduplicated.has(key)) {
+        deduplicated.set(key, {
+          id: account.id,
+          name: account.fullName,
+          role: 'Teacher',
+          designation: account.designation || 'শিক্ষক',
+          baseSalary: 0,
+          salaryDueAdjustment: 0,
+          contact: account.contact || '',
+          email: account.email || '',
+          bio: account.bio || '',
+          joinedAt: account.createdAt,
+        });
+      }
+    }
+    return Array.from(deduplicated.values());
+  }, [teacherStaffProp, teacherAccounts]);
+
   const [activeTab, setActiveTab] = useState<'roster' | 'ledger' | 'unpaid' | 'disburse' | 'pendingreg' | 'teacheroverview' | 'teacherdetails' | 'attendance'>('roster');
   const [profileTeacher, setProfileTeacher] = useState<TeacherAccount | null>(null);
   const [profileDraft, setProfileDraft] = useState({ fullName: '', designation: '', contact: '', email: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', bio: '', photoUrl: '', signatureUrl: '', baseSalary: '', salaryDue: '' });
@@ -401,17 +433,51 @@ function SalariesModuleContent({
   };
 
   const pendingAccounts = useMemo(
-    () => teacherAccounts.filter((a) => !isNonTeachingPortalAccount(a) && !a.registered && a.status !== 'rejected'),
+    () => {
+      const unique = new Map<string, TeacherAccount>();
+      teacherAccounts
+        .filter((a) => !isNonTeachingPortalAccount(a) && !a.registered && a.status !== 'rejected')
+        .forEach((account) => {
+          const emailKey = account.email?.trim().toLowerCase();
+          const nameKey = account.fullName?.trim().toLowerCase();
+          const key = emailKey ? `email:${emailKey}` : `name:${nameKey}`;
+          if (!unique.has(key)) unique.set(key, account);
+        });
+      return Array.from(unique.values());
+    },
     [teacherAccounts]
   );
 
   // Only verified (registered) teacher accounts appear in Teachers Details
   const verifiedTeachers = useMemo(
-    () => teacherAccounts.filter((a) => !isNonTeachingPortalAccount(a) && a.registered),
+    () => {
+      const unique = new Map<string, TeacherAccount>();
+      teacherAccounts
+        .filter((a) => !isNonTeachingPortalAccount(a) && a.registered)
+        .forEach((account) => {
+          const emailKey = account.email?.trim().toLowerCase();
+          const nameKey = account.fullName?.trim().toLowerCase();
+          const key = emailKey ? `email:${emailKey}` : `name:${nameKey}`;
+          if (!unique.has(key)) unique.set(key, account);
+        });
+      return Array.from(unique.values());
+    },
     [teacherAccounts]
   );
   const portalTeacherAccounts = useMemo(
-    () => teacherAccounts.filter((account) => !isNonTeachingPortalAccount(account)),
+    () => {
+      const unique = new Map<string, TeacherAccount>();
+      teacherAccounts
+        .filter((account) => !isNonTeachingPortalAccount(account))
+        .forEach((account) => {
+          const emailKey = account.email?.trim().toLowerCase();
+          const nameKey = account.fullName?.trim().toLowerCase();
+          const key = emailKey ? `email:${emailKey}` : `name:${nameKey}`;
+          const existing = unique.get(key);
+          if (!existing || (account.registered && !existing.registered)) unique.set(key, account);
+        });
+      return Array.from(unique.values());
+    },
     [teacherAccounts]
   );
 

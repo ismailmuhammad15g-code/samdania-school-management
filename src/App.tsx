@@ -1167,10 +1167,22 @@ function SchoolApp() {
       status: 'verified',
       createdAt: new Date().toISOString(),
     };
-    setTeacherAccounts((prev) => [...prev, account]);
-    dbSet('samdani_teacher_accounts', [...teacherAccounts, account]);
-    setTeachersStaff((prev) => [...prev, {
-      id,
+    setTeacherAccounts((prev) => {
+      const duplicateRemoved = prev.filter((item) => {
+        if (item.email && account.email) return item.email.toLowerCase() !== account.email.toLowerCase();
+        return item.fullName.trim().toLowerCase() !== account.fullName.trim().toLowerCase();
+      });
+      const next = [...duplicateRemoved, account];
+      dbSet('samdani_teacher_accounts', next);
+      return next;
+    });
+    setTeachersStaff((prev) => {
+      const duplicateRemoved = prev.filter((item) =>
+        (account.email ? item.email.toLowerCase() !== account.email.toLowerCase() : true) &&
+        item.name.trim().toLowerCase() !== account.fullName.trim().toLowerCase()
+      );
+      return [...duplicateRemoved, {
+      id: account.id,
       name: acc.fullName,
       role: 'Teacher',
       designation: acc.designation,
@@ -1180,7 +1192,8 @@ function SchoolApp() {
       email: acc.email || '',
       bio: acc.bio || '',
       joinedAt: new Date().toISOString(),
-    } as TeacherStaff]);
+    } as TeacherStaff];
+    });
     pushNotification({
       type: 'teacher',
       title: 'Teacher registered',
@@ -1254,7 +1267,7 @@ function SchoolApp() {
       return;
     }
     const newTeacher: TeacherStaff = {
-      id: `STF-${Math.floor(100 + Math.random() * 900)}`,
+      id: acc.id,
       name: acc.fullName,
       role: 'Teacher',
       designation: acc.designation,
@@ -1264,7 +1277,14 @@ function SchoolApp() {
       bio: acc.bio,
       joinedAt: new Date().toISOString(),
     };
-    setTeachersStaff([...teachersStaff, newTeacher]);
+    setTeachersStaff((previous) => {
+      const duplicateRemoved = previous.filter((item) =>
+        item.id !== acc.id &&
+        (acc.email ? item.email.toLowerCase() !== acc.email.toLowerCase() : true) &&
+        item.name.trim().toLowerCase() !== acc.fullName.trim().toLowerCase()
+      );
+      return [...duplicateRemoved, newTeacher];
+    });
     setTeacherAccounts((prev) => prev.map(a =>
       a.id === accountId
         ? { ...a, registered: true, status: 'verified' }
