@@ -7,6 +7,7 @@ import { parseNumberWithBengaliSupport, formatBangladeshMobile } from '../lib/di
 import { getSalaryBalance } from '../lib/salary';
 import { BENGALI_MONTHS, sendSchoolSms } from '../lib/sms';
 import { uploadStudentPhoto } from '../lib/imgbb';
+import { toDataURL as qrToDataURL } from 'qrcode';
 import { 
   Briefcase, 
   Plus, 
@@ -33,8 +34,12 @@ import {
   CalendarCheck,
   XCircle,
   Filter,
-  RefreshCw
+  RefreshCw,
+  QrCode
 } from 'lucide-react';
+
+const teacherCardFrontTemplate = '/teacher%20card%201.jpg';
+const teacherCardBackTemplate = '/teacher%20card%202.jpg';
 
 const isNonTeachingPortalAccount = (account: TeacherAccount): boolean =>
   /\b(staff|driver|cleaner|guard|security|accountant|cook|caretaker|peon|janitor|maintenance|office)\b/i
@@ -105,10 +110,90 @@ function SalariesModuleContent({
 
   // Teacher photo lightbox (click any teacher avatar to enlarge)
   const [lightbox, setLightbox] = useState<{ src: string; name: string } | null>(null);
+  const [idCardTeacher, setIdCardTeacher] = useState<TeacherAccount | null>(null);
+  const [idCardQr, setIdCardQr] = useState('');
+  const [idCardQrError, setIdCardQrError] = useState('');
   const photoUrlFor = (email?: string, name?: string): string | undefined =>
     teacherAccounts.find(
       (a) => (email && a.email && a.email.toLowerCase() === email.toLowerCase()) || (name && a.fullName && a.fullName.toLowerCase() === name.toLowerCase())
     )?.photoUrl;
+
+  useEffect(() => {
+    if (!idCardTeacher) {
+      setIdCardQr('');
+      setIdCardQrError('');
+      return;
+    }
+    let active = true;
+    setIdCardQr('');
+    setIdCardQrError('');
+    qrToDataURL(idCardTeacher.id, {
+      width: 320,
+      margin: 1,
+      scale: 8,
+      color: { dark: '#17251a', light: '#ffffff' },
+      errorCorrectionLevel: 'H',
+    }).then((dataUrl) => {
+      if (active) setIdCardQr(dataUrl);
+    }).catch((error) => {
+      console.error('Could not generate the teacher ID QR code.', error);
+      if (active) setIdCardQrError('QR generation failed. Close this card and try again.');
+    });
+    return () => { active = false; };
+  }, [idCardTeacher]);
+
+  const printTeacherIdCard = () => {
+    if (!idCardTeacher || !idCardQr) return;
+    const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[char] || char));
+    const teacher = idCardTeacher;
+    const photo = teacher.photoUrl || '';
+    const printWindow = window.open('', '_blank', 'width=600,height=720');
+    if (!printWindow) {
+      alert('Allow pop-ups to print the teacher ID card.');
+      return;
+    }
+    printWindow.document.write(`<!doctype html><html><head><title>Teacher ID Card</title><style>
+      @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:normal;font-display:block}
+      @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:bold;font-display:block}
+      *{box-sizing:border-box}body{margin:0;padding:8mm;font-family:'SolaimanLipi','Kalpurush',sans-serif;color:#17251a}
+      .sheet{display:flex;gap:8mm;align-items:flex-start;justify-content:center}
+      .card{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff}
+      .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+      .photo{position:absolute;left:27.5%;top:25.5%;width:45%;height:31%;overflow:hidden;border-radius:12px;background:#fff}
+      .photo img{width:100%;height:100%;object-fit:cover}
+      .name{position:absolute;left:5%;top:58.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:900;line-height:1.1;color:#17251a}
+      .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
+      .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
+      .details p{margin:0}
+      .personal{position:absolute;left:10%;top:27%;width:82%;font-size:12px;line-height:1.55;font-weight:600;color:#17251a}
+      .personal p{margin:0}
+      .back-qr{position:absolute;left:34.5%;top:56.8%;width:31%;height:19.5%;background:#fff}
+      .back-qr img{width:100%;height:100%;object-fit:contain}
+      @media print{@page{size:A4 portrait;margin:10mm}html,body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.sheet{gap:4mm}.card{break-inside:avoid}}
+    </style></head><body><main class="sheet">
+      <article class="card">
+        <img class="template" src="${escapeHtml(teacherCardFrontTemplate)}" alt="">
+        <div class="photo">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
+        <div class="name">${escapeHtml(teacher.fullName)}</div>
+        <div class="designation">পদবি: ${escapeHtml(teacher.designation || '—')}</div>
+        <div class="details"><p>আইডি নং: ${escapeHtml(teacher.id)}</p><p>মোবাইল: ${escapeHtml(teacher.contact || '—')}</p></div>
+      </article>
+      <article class="card">
+        <img class="template" src="${escapeHtml(teacherCardBackTemplate)}" alt="">
+        <div class="personal">
+          <p>জাতীয় পরিচয়পত্র নং: ${escapeHtml(teacher.nidNumber || '—')}</p>
+          <p>পিতা: ${escapeHtml(teacher.fatherName || '—')}</p>
+          <p>মাতা: ${escapeHtml(teacher.motherName || '—')}</p>
+          <p>ব্লাড গ্রুপ: ${escapeHtml(teacher.bloodGroup || '—')}</p>
+          <p>ঠিকানা: ${escapeHtml(teacher.address || '—')}</p>
+        </div>
+        <div class="back-qr"><img src="${idCardQr}" alt="Teacher QR code"></div>
+      </article>
+    </main><script>window.onload=()=>window.print();</script></body></html>`);
+    printWindow.document.close();
+  };
 
   // Pending teacher-account registration (from onboarding)
   const [regAccount, setRegAccount] = useState<TeacherAccount | null>(null);
@@ -1023,6 +1108,14 @@ function SalariesModuleContent({
                     <span className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-100">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Verified
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setIdCardTeacher(a)}
+                      className="shrink-0 bg-white hover:bg-orange-50 text-[#d66b26] text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm active:scale-95 cursor-pointer border border-[#d66b26] flex items-center justify-center gap-1.5"
+                    >
+                      <QrCode className="h-3.5 w-3.5" />
+                      ID Card
+                    </button>
                     <button
                       onClick={() => openRoutineModal(a)}
                       className="shrink-0 bg-[#4a5d4e] hover:bg-[#3d4d41] text-white text-xs font-bold px-4 py-2.5 rounded-lg shadow-sm active:scale-95 cursor-pointer border border-[#3d4d41] flex items-center justify-center gap-1.5"
@@ -1952,6 +2045,72 @@ function SalariesModuleContent({
         onConfirm={guardAction.onConfirm}
         actionLabel={guardAction.label}
       />
+    )}
+
+    {idCardTeacher && (
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-label="Teacher ID card"
+          className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl"
+          style={{ fontFamily: "'SolaimanLipi', 'Kalpurush', sans-serif" }}
+        >
+          <div className="mb-4 flex items-start justify-between">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-[#2c332d]">Teacher ID Card</h2>
+              <p className="text-xs text-stone-500">QR contains the unique teacher ID: {idCardTeacher.id}</p>
+            </div>
+            <button type="button" onClick={() => setIdCardTeacher(null)} className="text-xs font-bold text-stone-500">Close</button>
+          </div>
+          {idCardQrError && <p role="alert" className="mb-3 text-xs text-red-700">{idCardQrError}</p>}
+          <div className="grid grid-cols-2 gap-3">
+            <article className="relative aspect-[320/510] overflow-hidden rounded-xl bg-white shadow-sm">
+              <img src={teacherCardFrontTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
+              <div className="absolute left-[27.5%] top-[25.5%] h-[31%] w-[45%] overflow-hidden rounded-[12px] bg-white">
+                {idCardTeacher.photoUrl ? (
+                  <img src={idCardTeacher.photoUrl} alt="" className="h-full w-full object-cover" />
+                ) : null}
+              </div>
+              <div className="absolute left-[5%] top-[58.5%] w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[15px] font-black leading-[1.1] text-[#17251a]">
+                {idCardTeacher.fullName}
+              </div>
+              <div className="absolute left-[5%] top-[63.5%] w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[13px] font-bold leading-[1.1] text-[#b85b24]">
+                পদবি: {idCardTeacher.designation || '—'}
+              </div>
+              <div className="absolute left-[14%] top-[70%] w-[75%] text-[12.5px] font-semibold leading-[1.6] text-[#17251a]">
+                <p>আইডি নং: {idCardTeacher.id}</p>
+                <p>মোবাইল: {idCardTeacher.contact || '—'}</p>
+              </div>
+            </article>
+            <article className="relative aspect-[320/510] overflow-hidden rounded-xl bg-white shadow-sm">
+              <img src={teacherCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />
+              <div className="absolute left-[10%] top-[27%] w-[82%] text-[11.5px] font-semibold leading-[1.55] text-[#17251a]">
+                <p>জাতীয় পরিচয়পত্র নং: {idCardTeacher.nidNumber || '—'}</p>
+                <p>পিতা: {idCardTeacher.fatherName || '—'}</p>
+                <p>মাতা: {idCardTeacher.motherName || '—'}</p>
+                <p>ব্লাড গ্রুপ: {idCardTeacher.bloodGroup || '—'}</p>
+                <p>ঠিকানা: {idCardTeacher.address || '—'}</p>
+              </div>
+              <div className="absolute left-[34.5%] top-[56.8%] h-[19.5%] w-[31%] bg-white">
+                {idCardQr ? (
+                  <img src={idCardQr} alt={`QR code for ${idCardTeacher.id}`} className="h-full w-full object-contain" />
+                ) : (
+                  <div className="h-full w-full animate-pulse bg-stone-100" />
+                )}
+              </div>
+            </article>
+          </div>
+          <button
+            type="button"
+            onClick={printTeacherIdCard}
+            disabled={!idCardQr}
+            className="mt-4 w-full rounded-lg bg-[#d66b26] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+          >
+            Print ID Card
+          </button>
+        </section>
+      </div>
     )}
 
     {lightbox && (
