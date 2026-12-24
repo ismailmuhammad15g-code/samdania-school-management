@@ -113,6 +113,9 @@ function SalariesModuleContent({
   const [idCardTeacher, setIdCardTeacher] = useState<TeacherAccount | null>(null);
   const [idCardQr, setIdCardQr] = useState('');
   const [idCardQrError, setIdCardQrError] = useState('');
+  const [idCardPickerOpen, setIdCardPickerOpen] = useState(false);
+  const [idCardPickerSearch, setIdCardPickerSearch] = useState('');
+  const [idCardBatchPrinting, setIdCardBatchPrinting] = useState(false);
   const photoUrlFor = (email?: string, name?: string): string | undefined =>
     teacherAccounts.find(
       (a) => (email && a.email && a.email.toLowerCase() === email.toLowerCase()) || (name && a.fullName && a.fullName.toLowerCase() === name.toLowerCase())
@@ -193,6 +196,99 @@ function SalariesModuleContent({
       </article>
     </main><script>window.onload=()=>window.print();</script></body></html>`);
     printWindow.document.close();
+  };
+
+  const printTeacherIdCardsA4 = async () => {
+    if (!verifiedTeachers.length || idCardBatchPrinting) return;
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      alert('Allow pop-ups to print teacher ID cards.');
+      return;
+    }
+    setIdCardBatchPrinting(true);
+    try {
+      const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      }[char] || char));
+      const cards = await Promise.all(verifiedTeachers.map(async (teacher) => ({
+        teacher,
+        qr: await qrToDataURL(teacher.id, {
+          width: 320,
+          margin: 1,
+          scale: 8,
+          color: { dark: '#17251a', light: '#ffffff' },
+          errorCorrectionLevel: 'H',
+        }),
+      })));
+      const pages: typeof cards[] = [];
+      for (let index = 0; index < cards.length; index += 9) pages.push(cards.slice(index, index + 9));
+
+      const renderCard = (card: typeof cards[number] | null, side: 'front' | 'back') => {
+        if (!card) return '<div class="blank"></div>';
+        const { teacher, qr } = card;
+        if (side === 'back') {
+          return `<article class="card back">
+            <img class="template" src="${escapeHtml(teacherCardBackTemplate)}" alt="">
+            <div class="personal">
+              <p>জাতীয় পরিচয়পত্র নং: ${escapeHtml(teacher.nidNumber || '—')}</p>
+              <p>পিতা: ${escapeHtml(teacher.fatherName || '—')}</p>
+              <p>মাতা: ${escapeHtml(teacher.motherName || '—')}</p>
+              <p>ব্লাড গ্রুপ: ${escapeHtml(teacher.bloodGroup || '—')}</p>
+              <p>ঠিকানা: ${escapeHtml(teacher.address || '—')}</p>
+            </div>
+            <div class="back-qr"><img src="${qr}" alt="Teacher QR"></div>
+          </article>`;
+        }
+        const photo = teacher.photoUrl || '';
+        return `<article class="card front">
+          <img class="template" src="${escapeHtml(teacherCardFrontTemplate)}" alt="">
+          <div class="photo">${photo ? `<img src="${escapeHtml(photo)}" alt="">` : ''}</div>
+          <div class="name">${escapeHtml(teacher.fullName)}</div>
+          <div class="designation">পদবি: ${escapeHtml(teacher.designation || '—')}</div>
+          <div class="details"><p>আইডি নং: ${escapeHtml(teacher.id)}</p><p>মোবাইল: ${escapeHtml(teacher.contact || '—')}</p></div>
+        </article>`;
+      };
+      const renderPage = (page: typeof cards[number][], side: 'front' | 'back') => {
+        const padded = [...page, ...Array.from({ length: 9 - page.length }, () => null)];
+        const ordered = side === 'back'
+          ? padded.flatMap((_, index) => index % 3 === 0
+              ? [padded[index + 2], padded[index + 1], padded[index]]
+              : [])
+          : padded;
+        return `<section class="sheet ${side}">${ordered.map((card) => renderCard(card, side)).join('')}</section>`;
+      };
+
+      printWindow.document.write(`<!doctype html><html><head><title>Teacher ID Cards - A4</title><style>
+        @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:normal;font-display:block}
+        @font-face{font-family:'SolaimanLipi';src:url('/fonts/SolaimanLipi.ttf') format('truetype');font-style:normal;font-weight:bold;font-display:block}
+        *{box-sizing:border-box}
+        @page{size:A4 portrait;margin:10mm}
+        html,body{margin:0;padding:0;font-family:'SolaimanLipi','Kalpurush',sans-serif;color:#17251a;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        .sheet{width:190mm;min-height:277mm;padding:0;display:grid;grid-template-columns:repeat(3,54mm);grid-template-rows:repeat(3,86mm);column-gap:14mm;row-gap:4mm;align-content:start;justify-content:start;page-break-after:always;break-after:page}
+        .card,.blank{position:relative;width:54mm;height:86mm;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}
+        .card{outline:.25mm dashed #9b9b9b;outline-offset:-.25mm}
+        .template{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+        .photo{position:absolute;left:27.5%;top:25.5%;width:45%;height:31%;overflow:hidden;border-radius:12px;background:#fff}
+        .photo img{width:100%;height:100%;object-fit:cover}
+        .name{position:absolute;left:5%;top:58.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:900;line-height:1.1;color:#17251a}
+        .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
+        .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
+        .details p{margin:0}
+        .personal{position:absolute;left:10%;top:27%;width:82%;font-size:12px;line-height:1.55;font-weight:600;color:#17251a}
+        .personal p{margin:0}
+        .back-qr{position:absolute;left:34.5%;top:56.8%;width:31%;height:19.5%;background:#fff}
+        .back-qr img{width:100%;height:100%;object-fit:contain}
+        @media print{@page{size:A4 portrait;margin:10mm}.sheet:last-child{page-break-after:auto;break-after:auto}.no-print,button,nav,header{display:none!important}}
+      </style></head><body>${pages.map((page) => `${renderPage(page, 'front')}${renderPage(page, 'back')}`).join('')}
+      <script>window.onload=()=>window.print();</script></body></html>`);
+      printWindow.document.close();
+    } catch (error) {
+      printWindow.close();
+      console.error('Could not generate A4 teacher ID cards.', error);
+      alert('Teacher ID cards could not be generated. Please try again.');
+    } finally {
+      setIdCardBatchPrinting(false);
+    }
   };
 
   // Pending teacher-account registration (from onboarding)
@@ -1158,24 +1254,53 @@ function SalariesModuleContent({
       )}
 
       {activeTab === 'teacheroverview' && (
-        <div className="grid gap-3">
-          {verifiedTeachers.length === 0 && <div className="bg-white rounded-xl border border-stone-200 p-8 text-center text-xs text-stone-500">No verified teacher profiles found.</div>}
-          {verifiedTeachers.map((teacher) => (
-            <div key={teacher.id} className="bg-white rounded-xl border border-stone-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-              <TeacherAvatar account={teacher} size={52} onClick={teacher.photoUrl ? () => setLightbox({ src: teacher.photoUrl!, name: teacher.fullName }) : undefined} />
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-[#2c332d]">{teacher.fullName}</h3>
-                <p className="text-xs text-stone-500">{teacher.designation || 'No designation recorded'}</p>
-                <p className="text-xs text-stone-500 mt-1 flex flex-wrap gap-3">
-                  <a href={`tel:${teacher.contact || ''}`} className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{teacher.contact || 'No phone recorded'}</a>
-                  <a href={`https://wa.me/${(teacher.contact || '').replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-emerald-700">WhatsApp</a>
-                  <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{teacher.email}</span>
-                </p>
-                {teacher.bio && <p className="text-xs text-stone-600 mt-2 whitespace-pre-wrap">{teacher.bio}</p>}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => { setIdCardPickerSearch(''); setIdCardPickerOpen(true); }}
+              disabled={verifiedTeachers.length === 0}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#d66b26] bg-white px-4 py-2.5 text-xs font-bold text-[#d66b26] transition-all hover:bg-orange-50 sm:w-auto disabled:opacity-50"
+            >
+              <QrCode className="h-4 w-4" /> Teacher ID Card
+            </button>
+            <button
+              type="button"
+              onClick={() => void printTeacherIdCardsA4()}
+              disabled={verifiedTeachers.length === 0 || idCardBatchPrinting}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#4a5d4e] px-4 py-2.5 text-xs font-bold text-white transition-all hover:bg-[#3d4d41] sm:w-auto disabled:opacity-50"
+            >
+              <QrCode className="h-4 w-4" /> {idCardBatchPrinting ? 'Preparing PDF...' : 'Print All ID Cards (A4)'}
+            </button>
+          </div>
+          <div className="grid gap-3">
+            {verifiedTeachers.length === 0 && <div className="bg-white rounded-xl border border-stone-200 p-8 text-center text-xs text-stone-500">No verified teacher profiles found.</div>}
+            {verifiedTeachers.map((teacher) => (
+              <div key={teacher.id} className="bg-white rounded-xl border border-stone-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                <TeacherAvatar account={teacher} size={52} onClick={teacher.photoUrl ? () => setLightbox({ src: teacher.photoUrl!, name: teacher.fullName }) : undefined} />
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-bold text-[#2c332d]">{teacher.fullName}</h3>
+                  <p className="text-xs text-stone-500">{teacher.designation || 'No designation recorded'}</p>
+                  <p className="text-xs text-stone-500 mt-1 flex flex-wrap gap-3">
+                    <a href={`tel:${teacher.contact || ''}`} className="inline-flex items-center gap-1"><Phone className="h-3 w-3" />{teacher.contact || 'No phone recorded'}</a>
+                    <a href={`https://wa.me/${(teacher.contact || '').replace(/\D/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-emerald-700">WhatsApp</a>
+                    <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" />{teacher.email}</span>
+                  </p>
+                  {teacher.bio && <p className="text-xs text-stone-600 mt-2 whitespace-pre-wrap">{teacher.bio}</p>}
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIdCardTeacher(teacher)}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-[#d66b26] px-3 py-2 text-[10px] font-bold text-[#d66b26] hover:bg-orange-50"
+                  >
+                    <QrCode className="h-3.5 w-3.5" /> ID Card
+                  </button>
+                  {!readOnly && <button onClick={() => openTeacherProfile(teacher)} className="bg-[#4a5d4e] text-white rounded-lg px-3 py-2 text-xs font-bold">Edit Profile</button>}
+                </div>
               </div>
-              {!readOnly && <button onClick={() => openTeacherProfile(teacher)} className="bg-[#4a5d4e] text-white rounded-lg px-3 py-2 text-xs font-bold">Edit Profile</button>}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 
@@ -2045,6 +2170,51 @@ function SalariesModuleContent({
         onConfirm={guardAction.onConfirm}
         actionLabel={guardAction.label}
       />
+    )}
+
+    {idCardPickerOpen && (
+      <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/60 p-4">
+        <section role="dialog" aria-modal="true" aria-label="Select teacher for ID card" className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-serif text-lg font-bold text-[#2c332d]">Teacher ID Card</h2>
+              <p className="text-xs text-stone-500">Choose a teacher to view or print their card.</p>
+            </div>
+            <button type="button" onClick={() => setIdCardPickerOpen(false)} className="text-xs font-bold text-stone-500">Close</button>
+          </div>
+          <input
+            type="search"
+            value={idCardPickerSearch}
+            onChange={(event) => setIdCardPickerSearch(event.target.value)}
+            placeholder="Search by name or designation..."
+            className="mb-3 w-full rounded-lg border border-stone-200 px-3 py-2.5 text-xs outline-none focus:border-[#d66b26]"
+          />
+          <div className="max-h-72 space-y-2 overflow-y-auto">
+            {verifiedTeachers
+              .filter((teacher) => `${teacher.fullName} ${teacher.designation || ''}`.toLowerCase().includes(idCardPickerSearch.toLowerCase()))
+              .map((teacher) => (
+                <button
+                  type="button"
+                  key={teacher.id}
+                  onClick={() => {
+                    setIdCardPickerOpen(false);
+                    setIdCardTeacher(teacher);
+                  }}
+                  className="flex w-full items-center gap-3 rounded-xl border border-stone-100 p-3 text-left transition-all hover:border-orange-200 hover:bg-orange-50"
+                >
+                  <TeacherAvatar account={teacher} size={40} />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[#2c332d]">{teacher.fullName}</span>
+                    <span className="block text-[11px] text-stone-500">{teacher.designation || '—'}</span>
+                  </span>
+                </button>
+              ))}
+            {verifiedTeachers.filter((teacher) => `${teacher.fullName} ${teacher.designation || ''}`.toLowerCase().includes(idCardPickerSearch.toLowerCase())).length === 0 && (
+              <p className="p-4 text-center text-xs text-stone-500">No matching teachers found.</p>
+            )}
+          </div>
+        </section>
+      </div>
     )}
 
     {idCardTeacher && (
