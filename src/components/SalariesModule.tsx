@@ -68,7 +68,7 @@ interface SalariesModuleProps {
   onDecideTeacherLeave: (id: string, status: 'approved' | 'denied', adminNote?: string) => void;
   onRefreshTeacherLeaves: () => Promise<void>;
   onAdminDeleteTeacher: (teacherId: string) => void;
-  onUpdateTeacherProfile: (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => void;
+  onUpdateTeacherProfile: (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; signatureUrl?: string; baseSalary: number; salaryDue: number }) => void;
   attendanceQRSet: AttendanceQRSet | null;
   attendanceRecords: AttendanceRecord[];
   readOnly?: boolean;
@@ -106,7 +106,8 @@ function SalariesModuleContent({
 }: SalariesModuleProps) {
   const [activeTab, setActiveTab] = useState<'roster' | 'ledger' | 'unpaid' | 'disburse' | 'pendingreg' | 'teacheroverview' | 'teacherdetails' | 'attendance'>('roster');
   const [profileTeacher, setProfileTeacher] = useState<TeacherAccount | null>(null);
-  const [profileDraft, setProfileDraft] = useState({ fullName: '', designation: '', contact: '', email: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', bio: '', photoUrl: '', baseSalary: '', salaryDue: '' });
+  const [profileDraft, setProfileDraft] = useState({ fullName: '', designation: '', contact: '', email: '', bloodGroup: '', fatherName: '', motherName: '', address: '', nidNumber: '', bio: '', photoUrl: '', signatureUrl: '', baseSalary: '', salaryDue: '' });
+  const [signatureUploading, setSignatureUploading] = useState(false);
 
   // Teacher photo lightbox (click any teacher avatar to enlarge)
   const [lightbox, setLightbox] = useState<{ src: string; name: string } | null>(null);
@@ -170,6 +171,9 @@ function SalariesModuleContent({
       .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
       .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
       .details p{margin:0}
+      .signature{position:absolute;right:7%;top:79.5%;width:22%;height:8.5%;text-align:center}
+      .signature img{width:100%;height:100%;object-fit:contain}
+      .signature-label{position:absolute;left:0;right:0;bottom:-2.2mm;font-size:8px;line-height:1;font-weight:700;color:#17251a}
       .personal{position:absolute;left:10%;top:27%;width:82%;font-size:12px;line-height:1.55;font-weight:600;color:#17251a}
       .personal p{margin:0}
       .back-qr{position:absolute;left:34.5%;top:56.8%;width:31%;height:19.5%;background:#fff}
@@ -182,6 +186,8 @@ function SalariesModuleContent({
         <div class="name">${escapeHtml(teacher.fullName)}</div>
         <div class="designation">পদবি: ${escapeHtml(teacher.designation || '—')}</div>
         <div class="details"><p>আইডি নং: ${escapeHtml(teacher.id)}</p><p>মোবাইল: ${escapeHtml(teacher.contact || '—')}</p></div>
+        ${teacher.signatureUrl ? `<div class="signature"><img src="${escapeHtml(teacher.signatureUrl)}" alt="Signature"><span class="signature-label">স্বাক্ষর</span></div>` : ''}
+        ${teacher.signatureUrl ? `<div class="signature"><img src="${escapeHtml(teacher.signatureUrl)}" alt="Signature"><span class="signature-label">স্বাক্ষর</span></div>` : ''}
       </article>
       <article class="card">
         <img class="template" src="${escapeHtml(teacherCardBackTemplate)}" alt="">
@@ -274,6 +280,9 @@ function SalariesModuleContent({
         .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
         .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
         .details p{margin:0}
+        .signature{position:absolute;right:7%;top:79.5%;width:22%;height:8.5%;text-align:center}
+        .signature img{width:100%;height:100%;object-fit:contain}
+        .signature-label{position:absolute;left:0;right:0;bottom:-2.2mm;font-size:8px;line-height:1;font-weight:700;color:#17251a}
         .personal{position:absolute;left:10%;top:27%;width:82%;font-size:12px;line-height:1.55;font-weight:600;color:#17251a}
         .personal p{margin:0}
         .back-qr{position:absolute;left:34.5%;top:56.8%;width:31%;height:19.5%;background:#fff}
@@ -350,6 +359,7 @@ function SalariesModuleContent({
       nidNumber: teacher.nidNumber || '',
       bio: teacher.bio || '',
       photoUrl: teacher.photoUrl || '',
+      signatureUrl: teacher.signatureUrl || '',
       baseSalary: String(rosterEntry?.baseSalary ?? 0),
       salaryDue: String(rosterEntry
         ? getSalaryBalance(rosterEntry, salaryPayments, MONTHS[now.getMonth()], now.getFullYear(), teacher.createdAt).remaining
@@ -384,6 +394,7 @@ function SalariesModuleContent({
       email: profileDraft.email.trim(),
       bio: profileDraft.bio.trim(),
       photoUrl: profileDraft.photoUrl.trim() || undefined,
+      signatureUrl: profileDraft.signatureUrl.trim() || undefined,
       baseSalary,
       salaryDue,
     });
@@ -2060,6 +2071,43 @@ function SalariesModuleContent({
             <label className="text-xs font-bold">Running Salary (মাসিক বেতন)<input type="text" inputMode="decimal" value={profileDraft.baseSalary} onChange={(e) => setProfileDraft({ ...profileDraft, baseSalary: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
             <label className="text-xs font-bold">Due Salary (বর্তমান বকেয়া)<input type="text" inputMode="decimal" value={profileDraft.salaryDue} onChange={(e) => setProfileDraft({ ...profileDraft, salaryDue: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /><span className="block text-[10px] font-normal text-stone-500 mt-1">Set the teacher's current total unpaid balance. The running salary continues accruing each month.</span></label>
             <label className="text-xs font-bold sm:col-span-2">Profile Image Link<input type="url" value={profileDraft.photoUrl} onChange={(e) => setProfileDraft({ ...profileDraft, photoUrl: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal" /></label>
+            <div className="text-xs font-bold sm:col-span-2">
+              স্বাক্ষর (ID Card)
+              <div className="mt-1 flex items-center gap-3 rounded-lg border px-3 py-2">
+                {profileDraft.signatureUrl ? (
+                  <img src={profileDraft.signatureUrl} alt="Teacher signature" className="h-12 w-24 rounded object-contain bg-white" />
+                ) : (
+                  <div className="h-12 w-24 rounded border border-dashed border-stone-300 bg-stone-50 flex items-center justify-center text-[10px] font-normal text-stone-400">স্বাক্ষর</div>
+                )}
+                <label className="cursor-pointer rounded-lg bg-[#4a5d4e] px-3 py-2 text-[11px] text-white">
+                  {signatureUploading ? 'Uploading...' : 'স্বাক্ষর আপলোড'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="hidden"
+                    disabled={signatureUploading}
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      if (!file) return;
+                      setSignatureUploading(true);
+                      try {
+                        const url = await uploadStudentPhoto(file);
+                        setProfileDraft((draft) => ({ ...draft, signatureUrl: url }));
+                      } catch (error) {
+                        alert(error instanceof Error ? error.message : 'স্বাক্ষর আপলোড হয়নি।');
+                      } finally {
+                        setSignatureUploading(false);
+                        event.target.value = '';
+                      }
+                    }}
+                  />
+                </label>
+                {profileDraft.signatureUrl && (
+                  <button type="button" onClick={() => setProfileDraft((draft) => ({ ...draft, signatureUrl: '' }))} className="text-[11px] font-bold text-red-600">Remove</button>
+                )}
+              </div>
+              <span className="block text-[10px] font-normal text-stone-500 mt-1">Transparent PNG/JPG signature; card-এর নিচের ডান পাশে দেখা যাবে।</span>
+            </div>
             <label className="text-xs font-bold sm:col-span-2">Bio<textarea value={profileDraft.bio} onChange={(e) => setProfileDraft({ ...profileDraft, bio: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 font-normal h-20" /></label>
           </div>
           <div className="flex justify-end gap-2"><button onClick={() => setProfileTeacher(null)} className="border rounded-lg px-4 py-2 text-xs font-bold">Cancel</button><button onClick={saveTeacherProfile} className="bg-[#4a5d4e] text-white rounded-lg px-4 py-2 text-xs font-bold">Save Teacher Profile</button></div>
@@ -2252,6 +2300,12 @@ function SalariesModuleContent({
                 <p>আইডি নং: {idCardTeacher.id}</p>
                 <p>মোবাইল: {idCardTeacher.contact || '—'}</p>
               </div>
+              {idCardTeacher.signatureUrl && (
+                <div className="absolute right-[7%] top-[79.5%] h-[8.5%] w-[22%] text-center">
+                  <img src={idCardTeacher.signatureUrl} alt="Teacher signature" className="h-full w-full object-contain" />
+                  <span className="absolute inset-x-0 -bottom-[2px] text-[8px] font-bold leading-none text-[#17251a]">স্বাক্ষর</span>
+                </div>
+              )}
             </article>
             <article className="relative aspect-[320/510] overflow-hidden rounded-xl bg-white shadow-sm">
               <img src={teacherCardBackTemplate} alt="" className="absolute inset-0 h-full w-full object-fill" />

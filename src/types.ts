@@ -122,6 +122,7 @@ export interface TeacherAccount {
   rejectionReason?: string;
   rejectedAt?: string;
   photoUrl?: string;
+  signatureUrl?: string;
   role?: string;
   createdAt: string;
 }

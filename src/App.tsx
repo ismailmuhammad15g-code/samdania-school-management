@@ -1417,7 +1417,7 @@ function SchoolApp() {
     setTeacherAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
   };
 
-  const handleUpdateTeacherProfile = (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; baseSalary: number; salaryDue: number }) => {
+  const handleUpdateTeacherProfile = (accountId: string, patch: { fullName: string; designation: string; contact: string; email: string; bloodGroup?: string; fatherName?: string; motherName?: string; address?: string; nidNumber?: string; bio: string; photoUrl?: string; signatureUrl?: string; baseSalary: number; salaryDue: number }) => {
     const account = teacherAccounts.find((item) => item.id === accountId);
     setTeacherAccounts((prev) => prev.map((item) => item.id === accountId ? {
       ...item,
@@ -1432,6 +1432,7 @@ function SchoolApp() {
       nidNumber: patch.nidNumber,
       bio: patch.bio,
       photoUrl: patch.photoUrl,
+      signatureUrl: patch.signatureUrl,
     } : item));
     if (account) {
       setTeachersStaff((prev) => prev.map((staff) => {
