@@ -168,7 +168,7 @@ function SalariesModuleContent({
       .photo{position:absolute;left:27.5%;top:25.5%;width:45%;height:31%;overflow:hidden;border-radius:12px;background:#fff}
       .photo img{width:100%;height:100%;object-fit:cover}
       .name{position:absolute;left:5%;top:58.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:900;line-height:1.1;color:#17251a}
-      .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
+      .designation{position:absolute;left:5%;top:64.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
       .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
       .details p{margin:0}
       .signature{position:absolute;right:7%;top:79.5%;width:22%;height:8.5%;text-align:center}
@@ -276,7 +276,7 @@ function SalariesModuleContent({
         .photo{position:absolute;left:27.5%;top:25.5%;width:45%;height:31%;overflow:hidden;border-radius:12px;background:#fff}
         .photo img{width:100%;height:100%;object-fit:cover}
         .name{position:absolute;left:5%;top:58.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:900;line-height:1.1;color:#17251a}
-        .designation{position:absolute;left:5%;top:63.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
+        .designation{position:absolute;left:5%;top:64.5%;width:90%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:1.1;color:#b85b24}
         .details{position:absolute;left:14%;top:70%;width:75%;font-size:12.5px;line-height:1.6;font-weight:600;color:#17251a}
         .details p{margin:0}
         .signature{position:absolute;right:7%;top:79.5%;width:22%;height:8.5%;text-align:center}
@@ -2293,7 +2293,7 @@ function SalariesModuleContent({
               <div className="absolute left-[5%] top-[58.5%] w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[15px] font-black leading-[1.1] text-[#17251a]">
                 {idCardTeacher.fullName}
               </div>
-              <div className="absolute left-[5%] top-[63.5%] w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[13px] font-bold leading-[1.1] text-[#b85b24]">
+              <div className="absolute left-[5%] top-[64.5%] w-[90%] overflow-hidden text-ellipsis whitespace-nowrap text-center text-[13px] font-bold leading-[1.1] text-[#b85b24]">
                 পদবি: {idCardTeacher.designation || '—'}
               </div>
               <div className="absolute left-[14%] top-[70%] w-[75%] text-[12.5px] font-semibold leading-[1.6] text-[#17251a]">
