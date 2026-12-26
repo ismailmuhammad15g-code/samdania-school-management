@@ -600,6 +600,7 @@ function SalariesModuleContent({
     year: new Date().getFullYear(),
     date: new Date().toISOString().split('T')[0],
     amount: '',
+    nextMonthAdvance: '0',
     method: ''
   });
 
@@ -719,6 +720,7 @@ function SalariesModuleContent({
       year: new Date().getFullYear(),
       date: new Date().toISOString().split('T')[0],
       amount: '',
+      nextMonthAdvance: '0',
       method: ''
     });
     setActiveTab('ledger');
@@ -1574,9 +1576,6 @@ function SalariesModuleContent({
         const balance = getSalaryBalance(selectedStaff, salaryPayments, disburseData.month, disburseData.year, linkedTeacher?.createdAt);
         const totalDisbursed = balance.totalPaid;
         const remaining = balance.remaining;
-        const disbursementPercent = balance.totalAccrued > 0
-          ? Math.min(100, Math.round((totalDisbursed / balance.totalAccrued) * 100))
-          : 0;
         const isFullyDisbursed = remaining <= 0;
         const sendingNow = disburseAmount > 0 ? Math.min(disburseAmount, remaining) : 0;
         const newRemaining = Math.max(0, remaining - sendingNow);
@@ -1692,39 +1691,41 @@ function SalariesModuleContent({
 
             {/* Payment Card */}
             <div className={`rounded-xl border-2 overflow-hidden ${isFullyDisbursed ? 'border-emerald-300' : 'border-red-300'}`}>
-              {/* Status bar */}
-              <div className="bg-stone-50 px-5 py-4 border-b border-stone-200">
-                <div className="flex items-center justify-between text-[10px] mb-1">
-                  <span className="font-bold text-stone-500">DISBURSEMENT STATUS</span>
-                  <span className="font-mono font-bold" style={{ color: isFullyDisbursed ? '#059669' : totalDisbursed > 0 ? '#d97706' : '#dc2626' }}>
-                    {disbursementPercent}%
-                  </span>
-                </div>
-                <div className="h-2.5 bg-stone-200 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ 
-                      width: `${disbursementPercent}%`,
-                      backgroundColor: isFullyDisbursed ? '#059669' : totalDisbursed > 0 ? '#f59e0b' : '#dc2626'
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Numbers */}
               <div className="px-5 py-4 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-emerald-50 rounded-lg p-3 border border-emerald-100">
-                    <span className="text-[9px] text-emerald-600 font-bold block uppercase">Disbursed to Date (এ পর্যন্ত প্রদান)</span>
-                    <span className="text-base font-black text-emerald-700 font-mono">৳{totalDisbursed.toLocaleString()}</span>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Previous Due (পূর্ব বকেয়া)</label>
+                    <div className={`w-full rounded-lg border px-3 py-2 text-base font-black font-mono ${isFullyDisbursed ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-red-100 bg-red-50 text-red-600'}`}>
+                      ৳{remaining.toLocaleString()}
+                    </div>
                   </div>
-                  <div className={`rounded-lg p-3 border ${isFullyDisbursed ? 'bg-emerald-50 border-emerald-100' : 'bg-red-50 border-red-100'}`}>
-                    <span className={`text-[9px] font-bold block uppercase ${isFullyDisbursed ? 'text-emerald-600' : 'text-red-500'}`}>Still Due Through {disburseData.month} {disburseData.year} (বকেয়া)</span>
-                    <span className={`text-base font-black font-mono ${isFullyDisbursed ? 'text-emerald-700' : 'text-red-600'}`}>৳{remaining.toLocaleString()}</span>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Current Month Fee (বর্তমান মাস)</label>
+                    <div className="w-full rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-base font-black font-mono text-[#2c332d]">
+                      ৳{selectedStaff.baseSalary.toLocaleString()}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Next Month Advance (পরবর্তী মাসের অগ্রিম)</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-stone-400 font-mono">৳</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={disburseData.nextMonthAdvance}
+                        onChange={(e) => setDisburseData({ ...disburseData, nextMonthAdvance: e.target.value })}
+                        className="w-full border border-stone-200 rounded-lg pl-8 pr-3 py-2 text-sm font-bold font-mono focus:outline-none focus:border-[#4a5d4e]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Received By () *</label>
+                    <div className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${disburseData.method ? 'border-[#4a5d4e]/30 bg-[#f5f7f5] text-[#2c332d]' : 'border-stone-200 bg-white text-stone-400'}`}>
+                      {disburseData.method || 'Select admin…'}
+                    </div>
                   </div>
                 </div>
 
-                {/* Input or Fully Disbursed */}
                 {!isFullyDisbursed ? (
                   <div className="pt-2 border-t border-stone-100">
                     <label className="block text-[11px] font-bold text-[#4a5d4e] mb-2">
@@ -1758,10 +1759,9 @@ function SalariesModuleContent({
                     )}
                   </div>
                 ) : (
-                  <div className="py-5 text-center border-t border-stone-100">
-                    <BadgeCheck className="h-10 w-10 text-emerald-400 mx-auto mb-2" />
+                  <div className="py-3 text-center border-t border-stone-100">
+                    <BadgeCheck className="h-8 w-8 text-emerald-400 mx-auto mb-1" />
                     <p className="text-sm font-bold text-emerald-700">Fully Disbursed (সম্পূর্ণ প্রদানকৃত)</p>
-                    <p className="text-[10px] text-emerald-500 mt-0.5">No outstanding salary through the selected month.</p>
                   </div>
                 )}
               </div>
