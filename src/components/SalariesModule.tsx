@@ -599,6 +599,7 @@ function SalariesModuleContent({
     month: MONTHS[new Date().getMonth()],
     year: new Date().getFullYear(),
     date: new Date().toISOString().split('T')[0],
+    previousDue: '0',
     amount: '',
     nextMonthAdvance: '0',
     method: ''
@@ -660,6 +661,25 @@ function SalariesModuleContent({
     return { totalDue, totalDisbursed, totalRemaining, staffCount: teachersStaff.length };
   }, [teachersStaff, staffMonthStatus]);
 
+  const openDisbursement = (staff: TeacherStaff) => {
+    const linkedTeacher = teacherAccounts.find((account) =>
+      (staff.email && account.email.toLowerCase() === staff.email.toLowerCase()) ||
+      account.fullName.toLowerCase() === staff.name.toLowerCase()
+    );
+    const balance = getSalaryBalance(staff, salaryPayments, currentMonth, currentYear, linkedTeacher?.createdAt);
+    setDisburseData({
+      month: currentMonth,
+      year: currentYear,
+      date: new Date().toISOString().split('T')[0],
+      previousDue: String(Math.max(0, balance.remaining)),
+      amount: '',
+      nextMonthAdvance: '0',
+      method: ''
+    });
+    setSelectedStaff(staff);
+    setActiveTab('disburse');
+  };
+
   const handleDisburseSubmit = async () => {
     if (!selectedStaff) return;
 
@@ -669,7 +689,12 @@ function SalariesModuleContent({
     );
     const balance = getSalaryBalance(selectedStaff, salaryPayments, disburseData.month, disburseData.year, linkedTeacher?.createdAt);
     const remaining = balance.remaining;
-    const sendAmount = disburseAmount > 0 ? Math.min(disburseAmount, remaining) : remaining;
+    const editedPreviousDue = parseNumberWithBengaliSupport(disburseData.previousDue) || 0;
+    const nextMonthAdvance = parseNumberWithBengaliSupport(disburseData.nextMonthAdvance) || 0;
+    const totalPayable = editedPreviousDue + selectedStaff.baseSalary + nextMonthAdvance;
+    const sendAmount = disburseAmount > 0
+      ? Math.min(disburseAmount, totalPayable)
+      : totalPayable;
     if (sendAmount <= 0) {
       alert('There is no outstanding salary due through the selected month.');
       return;
@@ -699,7 +724,7 @@ function SalariesModuleContent({
           `মাস: ${BENGALI_MONTHS[monthIndex] || disburseData.month} ${disburseData.year.toLocaleString('bn-BD')}`,
           `মোট বেতন: ৳${selectedStaff.baseSalary.toLocaleString('bn-BD')}`,
           `পরিশোধ: ৳${sendAmount.toLocaleString('bn-BD')}`,
-          `বকেয়া: ৳${Math.max(0, remaining - sendAmount).toLocaleString('bn-BD')}`,
+          `বকেয়া: ৳${Math.max(0, totalPayable - sendAmount).toLocaleString('bn-BD')}`,
           'সামদানিয়া তালিমূল ইসলাম মাদ্রাসা।',
         ].join('\n');
         const sms = await sendSchoolSms([recipient], smsText);
@@ -719,6 +744,7 @@ function SalariesModuleContent({
       month: MONTHS[new Date().getMonth()],
       year: new Date().getFullYear(),
       date: new Date().toISOString().split('T')[0],
+      previousDue: '0',
       amount: '',
       nextMonthAdvance: '0',
       method: ''
@@ -924,7 +950,7 @@ function SalariesModuleContent({
                             <div className="flex items-center justify-center gap-1.5">
                               {!readOnly && (
                                 <button
-                                  onClick={() => { setSelectedStaff(s); setActiveTab('disburse'); }}
+                                  onClick={() => openDisbursement(s)}
                                   className="bg-[#4a5d4e] hover:bg-[#3d4d41] text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-sm transition-all flex items-center gap-1 cursor-pointer border border-[#3d4d41]"
                                 >
                                   <Send className="h-3 w-3 text-[#d9c5b2]" />
@@ -1097,7 +1123,7 @@ function SalariesModuleContent({
                       </span>
                       {!readOnly && (
                         <button
-                          onClick={() => { setSelectedStaff(t); setActiveTab('disburse'); }}
+                          onClick={() => openDisbursement(t)}
                           className="bg-[#4a5d4e] hover:bg-[#3d4d41] text-white text-[10px] font-bold px-2.5 py-1 rounded shadow-sm transition-all cursor-pointer border border-[#3d4d41] flex items-center gap-1"
                         >
                           <Send className="h-3 w-3" />
@@ -1577,8 +1603,16 @@ function SalariesModuleContent({
         const totalDisbursed = balance.totalPaid;
         const remaining = balance.remaining;
         const isFullyDisbursed = remaining <= 0;
-        const sendingNow = disburseAmount > 0 ? Math.min(disburseAmount, remaining) : 0;
-        const newRemaining = Math.max(0, remaining - sendingNow);
+        const editedPreviousDue = parseNumberWithBengaliSupport(disburseData.previousDue) || 0;
+        const nextMonthAdvance = parseNumberWithBengaliSupport(disburseData.nextMonthAdvance) || 0;
+        const totalPayable = editedPreviousDue + selectedStaff.baseSalary + nextMonthAdvance;
+        const selectedMonthIndex = MONTHS.indexOf(disburseData.month);
+        const nextMonthIndex = selectedMonthIndex < 0 ? -1 : (selectedMonthIndex + 1) % 12;
+        const nextMonthLabel = nextMonthIndex >= 0
+          ? `${MONTHS[nextMonthIndex]} ${nextMonthIndex < selectedMonthIndex ? disburseData.year + 1 : disburseData.year}`
+          : '';
+        const sendingNow = disburseAmount > 0 ? Math.min(disburseAmount, totalPayable) : 0;
+        const newRemaining = Math.max(0, totalPayable - sendingNow);
 
         return (
         <div className="max-w-lg mx-auto bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
@@ -1695,9 +1729,13 @@ function SalariesModuleContent({
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-stone-600 mb-1">Previous Due (পূর্ব বকেয়া)</label>
-                    <div className={`w-full rounded-lg border px-3 py-2 text-base font-black font-mono ${isFullyDisbursed ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-red-100 bg-red-50 text-red-600'}`}>
-                      ৳{remaining.toLocaleString()}
-                    </div>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={disburseData.previousDue}
+                      onChange={(e) => setDisburseData({ ...disburseData, previousDue: e.target.value })}
+                      className={`w-full rounded-lg border px-3 py-2 text-base font-black font-mono focus:outline-none focus:border-[#4a5d4e] ${isFullyDisbursed ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-red-100 bg-red-50 text-red-600'}`}
+                    />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-stone-600 mb-1">Current Month Fee (বর্তমান মাস)</label>
@@ -1706,7 +1744,10 @@ function SalariesModuleContent({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Next Month Advance (পরবর্তী মাসের অগ্রিম)</label>
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">
+                      Next Month Advance (পরবর্তী মাসের অগ্রিম)
+                      {nextMonthLabel && <span className="block text-[9px] text-[#4a5d4e] mt-0.5">{nextMonthLabel}</span>}
+                    </label>
                     <div className="relative">
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-stone-400 font-mono">৳</span>
                       <input
@@ -1726,6 +1767,11 @@ function SalariesModuleContent({
                   </div>
                 </div>
 
+                <div className="rounded-lg border border-[#4a5d4e]/30 bg-[#f5f7f5] px-4 py-3 flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-[#4a5d4e] uppercase">Total Payable (মোট বেতন)</span>
+                  <span className="text-xl font-black text-[#2c332d] font-mono">৳{totalPayable.toLocaleString()}</span>
+                </div>
+
                 {!isFullyDisbursed ? (
                   <div className="pt-2 border-t border-stone-100">
                     <label className="block text-[11px] font-bold text-[#4a5d4e] mb-2">
@@ -1737,21 +1783,21 @@ function SalariesModuleContent({
                         type="text"
                         inputMode="decimal"
                         required
-                        placeholder={remaining.toLocaleString()}
+                        placeholder={totalPayable.toLocaleString()}
                         value={disburseData.amount}
                         onChange={(e) => setDisburseData({ ...disburseData, amount: e.target.value })}
                         className="w-full text-xl font-black border-2 border-[#4a5d4e] rounded-lg pl-8 pr-3 py-2.5 focus:outline-none focus:border-[#3d4d41] text-[#4a5d4e] font-mono bg-white"
                       />
                     </div>
-                    <p className="text-[10px] text-stone-400 mt-1 italic">Leave empty to disburse full remaining amount (৳{remaining.toLocaleString()})</p>
+                    <p className="text-[10px] text-stone-400 mt-1 italic">Leave empty to disburse full total amount (৳{totalPayable.toLocaleString()})</p>
 
-                    {sendingNow > 0 && sendingNow < remaining && (
+                    {sendingNow > 0 && sendingNow < totalPayable && (
                       <div className="mt-2 flex items-center gap-1.5 text-[10px]">
                         <Clock className="h-3 w-3 text-amber-500" />
                         <span className="text-stone-500">After this: <strong className="text-red-600 font-mono">৳{newRemaining.toLocaleString()}</strong> will still be due</span>
                       </div>
                     )}
-                    {sendingNow >= remaining && sendingNow > 0 && (
+                    {sendingNow >= totalPayable && sendingNow > 0 && (
                       <div className="mt-2 flex items-center gap-1.5 text-[10px]">
                         <BadgeCheck className="h-3 w-3 text-emerald-500" />
                         <span className="text-emerald-600 font-bold">Full salary will be disbursed!</span>
