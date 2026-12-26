@@ -49,6 +49,7 @@ interface SalariesModuleProps {
   teachersStaff: TeacherStaff[];
   salaryPayments: SalaryPayment[];
   paymentMethods: string[];
+  admins: string[];
   teacherAccounts: TeacherAccount[];
   staffAccounts: StaffAccount[];
   onDeleteTeacherStaff: (id: string) => void;
@@ -79,6 +80,7 @@ function SalariesModuleContent({
   teachersStaff: teacherStaffProp,
   salaryPayments,
   paymentMethods,
+  admins,
   teacherAccounts,
   staffAccounts,
   onDeleteTeacherStaff,
@@ -602,11 +604,13 @@ function SalariesModuleContent({
     previousDue: '0',
     amount: '',
     nextMonthAdvance: '0',
+    paidBy: '',
     method: ''
   });
 
   const [searchTerm, setSearchTerm] = useState('');
   const [methodsLoading, setMethodsLoading] = useState(true);
+  const [paidByOpen, setPaidByOpen] = useState(false);
   const [guardAction, setGuardAction] = useState<{ label: string; onConfirm: () => void } | null>(null);
 
   // Simulate skeleton loading for payment methods
@@ -674,6 +678,7 @@ function SalariesModuleContent({
       previousDue: String(Math.max(0, balance.remaining)),
       amount: '',
       nextMonthAdvance: '0',
+      paidBy: '',
       method: ''
     });
     setSelectedStaff(staff);
@@ -682,6 +687,10 @@ function SalariesModuleContent({
 
   const handleDisburseSubmit = async () => {
     if (!selectedStaff) return;
+    if (!disburseData.paidBy) {
+      alert('Please select who is paying the salary.');
+      return;
+    }
 
     const linkedTeacher = teacherAccounts.find((account) =>
       (selectedStaff.email && account.email.toLowerCase() === selectedStaff.email.toLowerCase()) ||
@@ -710,7 +719,8 @@ function SalariesModuleContent({
       allowance: 0,
       deduction: 0,
       netPaid: sendAmount,
-      paymentMode: disburseData.method
+      paymentMode: disburseData.method,
+      paidBy: disburseData.paidBy
     });
 
     let resultMessage = `Disbursed ৳${sendAmount.toLocaleString()} to ${selectedStaff.name} for ${disburseData.month} ${disburseData.year}.`;
@@ -725,6 +735,8 @@ function SalariesModuleContent({
           `মোট বেতন: ৳${selectedStaff.baseSalary.toLocaleString('bn-BD')}`,
           `পরিশোধ: ৳${sendAmount.toLocaleString('bn-BD')}`,
           `বকেয়া: ৳${Math.max(0, totalPayable - sendAmount).toLocaleString('bn-BD')}`,
+          `প্রদান মাধ্যম: ${disburseData.method}`,
+          `পরিশোধকারী: ${disburseData.paidBy}`,
           'সামদানিয়া তালিমূল ইসলাম মাদ্রাসা।',
         ].join('\n');
         const sms = await sendSchoolSms([recipient], smsText);
@@ -747,6 +759,7 @@ function SalariesModuleContent({
       previousDue: '0',
       amount: '',
       nextMonthAdvance: '0',
+      paidBy: '',
       method: ''
     });
     setActiveTab('ledger');
@@ -1759,11 +1772,39 @@ function SalariesModuleContent({
                       />
                     </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Received By () *</label>
-                    <div className={`w-full rounded-lg border px-3 py-2 text-sm font-bold ${disburseData.method ? 'border-[#4a5d4e]/30 bg-[#f5f7f5] text-[#2c332d]' : 'border-stone-200 bg-white text-stone-400'}`}>
-                      {disburseData.method || 'Select admin…'}
-                    </div>
+                  <div className="relative">
+                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Paid By () *</label>
+                    <button
+                      type="button"
+                      onClick={() => setPaidByOpen((open) => !open)}
+                      className="w-full flex items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#4a5d4e]"
+                    >
+                      <span className={disburseData.paidBy ? 'text-[#2c332d]' : 'text-stone-400'}>
+                        {disburseData.paidBy || 'Select admin…'}
+                      </span>
+                      <span className="text-stone-400 text-[10px]">▾</span>
+                    </button>
+                    {paidByOpen && (
+                      <div className="absolute z-20 mt-1 w-full rounded-lg border border-stone-200 bg-white shadow-lg max-h-48 overflow-y-auto">
+                        {admins.length === 0 ? (
+                          <p className="text-[11px] text-stone-500 p-3">No admins yet. Add one in Settings → Current Admins.</p>
+                        ) : (
+                          admins.map((admin) => (
+                            <button
+                              key={admin}
+                              type="button"
+                              onClick={() => {
+                                setDisburseData({ ...disburseData, paidBy: admin });
+                                setPaidByOpen(false);
+                              }}
+                              className="w-full text-left px-3 py-2 text-xs hover:bg-[#f5f2ed] font-bold text-[#2c332d]"
+                            >
+                              {admin}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1826,11 +1867,15 @@ function SalariesModuleContent({
                 <button
                   type="button"
                   onClick={handleDisburseSubmit}
-                  disabled={!disburseData.method || sendingSalarySms}
+                  disabled={!disburseData.method || !disburseData.paidBy || sendingSalarySms}
                   className="bg-[#4a5d4e] hover:bg-[#3d4d41] disabled:bg-[#6a7d6e] text-white text-xs font-bold px-6 py-2.5 rounded-lg shadow-sm active:scale-95 cursor-pointer border border-[#3d4d41] flex items-center gap-1.5"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {disburseData.method ? `Confirm Disbursement via ${disburseData.method}` : 'Select a Method First'}
+                  {!disburseData.method
+                    ? 'Select a Method First'
+                    : !disburseData.paidBy
+                      ? 'Select Paid By First'
+                      : `Confirm Disbursement via ${disburseData.method}`}
                 </button>
               )}
             </div>

@@ -199,8 +199,8 @@ async function recordScan(request: Request, client: SupabaseClient): Promise<Res
       smsError = 'Guardian phone number is missing or invalid; attendance was saved but SMS was not sent.';
     } else {
       const message = result.scan_status === 'checked_in'
-        ? `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ ${bangladeshTime(scannedAt)}-এ মাদ্রাসায় উপস্থিত হয়েছে।`
-        : `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ ${bangladeshTime(scannedAt)}-এ মাদ্রাসা থেকে ছুটি নিয়ে বের হয়েছে।`;
+        ? `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ ${bangladeshTime(scannedAt)}-এ মাদ্রাসায় উপস্থিত হয়েছে।\nসামদানিয়া তালিমূল ইসলাম মাদ্রাসা`
+        : `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ ${bangladeshTime(scannedAt)}-এ মাদ্রাসা থেকে ছুটি নিয়ে বের হয়েছে।\nসামদানিয়া তালিমূল ইসলাম মাদ্রাসা`;
       try {
         await sendTrustedSchoolSms(student.contact, message);
       } catch (error) {
@@ -270,7 +270,7 @@ async function processAbsences(client: SupabaseClient, scheduled: boolean): Prom
         errors.push(`${student.name || student.id}: guardian phone number is missing.`);
         return;
       }
-      const message = `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ এখনো মাদ্রাসায় উপস্থিত হয়নি।`;
+      const message = `আসসালামু আলাইকুম, আপনার সন্তান ${student.name || ''} আজ এখনো মাদ্রাসায় উপস্থিত হয়নি।\nসামদানিয়া তালিমূল ইসলাম মাদ্রাসা`;
       try {
         await sendTrustedSchoolSms(student.contact, message);
         sent += 1;

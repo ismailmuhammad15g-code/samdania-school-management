@@ -1749,10 +1749,11 @@ function SchoolApp() {
   }, [attendanceRouteToken, teacherSession]);
 
   const handlePaySalary = (paymentData: Omit<SalaryPayment, 'id' | 'recordedBy'>) => {
+    const paidBy = paymentData.paidBy?.trim() || adminName;
     const newPayment: SalaryPayment = {
       ...paymentData,
       id: `SP-${Date.now().toString().slice(-4)}`,
-      recordedBy: adminName,
+      recordedBy: paidBy,
     };
     setSalaryPayments([newPayment, ...salaryPayments]);
 
@@ -1771,7 +1772,7 @@ function SchoolApp() {
       category: paymentData.netPaid > 10000 ? 'Teacher Salary' : 'Staff Salary',
       amount: paymentData.netPaid,
       description: `Salary paid: ${paymentData.teacherStaffName} (${paymentData.month} ${paymentData.year})`,
-      recordedBy: adminName,
+      recordedBy: paidBy,
     };
     setLedger([linkedTx, ...ledger]);
   };
@@ -2400,6 +2401,7 @@ function SchoolApp() {
             teachersStaff={teachersStaff}
             salaryPayments={salaryPayments}
             paymentMethods={paymentMethods}
+            admins={admins}
             teacherAccounts={teacherAccounts}
             staffAccounts={staffAccounts}
             onUpdateTeacherProfile={handleUpdateTeacherProfile}
@@ -2430,6 +2432,7 @@ function SchoolApp() {
             teachersStaff={teachersStaff}
             salaryPayments={salaryPayments}
             paymentMethods={paymentMethods}
+            admins={admins}
             teacherAccounts={teacherAccounts}
             staffAccounts={staffAccounts}
             onUpdateTeacherProfile={handleUpdateTeacherProfile}

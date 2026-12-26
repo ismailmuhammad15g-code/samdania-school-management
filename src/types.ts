@@ -270,6 +270,7 @@ export interface SalaryPayment {
   deduction: number;
   netPaid: number;
   paymentMode: string;
+  paidBy?: string;
   recordedBy: string;
 }
 

@@ -119,7 +119,7 @@ test('records an approved teacher scan and sends the guardian check-in SMS', asy
   const smsCall = calls.find((call) => call.url.includes('sms.net.bd/sendsms'));
   assert.ok(smsCall);
   const smsBody = new URLSearchParams(String(smsCall.init?.body));
-  assert.match(smsBody.get('msg') || '', /আসসালামু আলাইকুম, আপনার সন্তান Amina আজ .*এ মাদ্রাসায় উপস্থিত হয়েছে।/);
+  assert.match(smsBody.get('msg') || '', /আসসালামু আলাইকুম, আপনার সন্তান Amina আজ .*এ মাদ্রাসায় উপস্থিত হয়েছে।\nসামদানিয়া তালিমূল ইসলাম মাদ্রাসা/);
   assert.equal(result.smsError, null);
 });
 
