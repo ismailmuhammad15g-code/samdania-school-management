@@ -1633,7 +1633,21 @@ function SalariesModuleContent({
                 <input
                   type="date"
                   value={disburseData.date}
-                  onChange={(e) => setDisburseData({ ...disburseData, date: e.target.value })}
+                  onChange={(e) => {
+                    const date = e.target.value;
+                    if (!date) {
+                      setDisburseData({ ...disburseData, date });
+                      return;
+                    }
+                    const [year, monthNumber] = date.split('-');
+                    const monthIndex = Number(monthNumber) - 1;
+                    setDisburseData({
+                      ...disburseData,
+                      date,
+                      month: MONTHS[monthIndex] || disburseData.month,
+                      year: Number(year) || disburseData.year,
+                    });
+                  }}
                   className="w-full bg-stone-50 text-xs border border-stone-200 rounded-lg px-2 py-2 focus:outline-none font-mono"
                 />
               </div>
@@ -1677,7 +1691,7 @@ function SalariesModuleContent({
             </div>
 
             {/* Payment Card */}
-            <div className="rounded-xl border-2 border-stone-200 overflow-hidden">
+            <div className={`rounded-xl border-2 overflow-hidden ${isFullyDisbursed ? 'border-emerald-300' : 'border-red-300'}`}>
               {/* Status bar */}
               <div className="bg-stone-50 px-5 py-4 border-b border-stone-200">
                 <div className="flex items-center justify-between text-[10px] mb-1">

@@ -1356,7 +1356,22 @@ export default function FeesModule({
                     type="date"
                     required
                     value={paymentFormData.date}
-                    onChange={(e) => setPaymentFormData({ ...paymentFormData, date: e.target.value })}
+                    onChange={(e) => {
+                      const date = e.target.value;
+                      if (!date) {
+                        setPaymentFormData({ ...paymentFormData, date });
+                        return;
+                      }
+                      const [, monthNumber] = date.split('-');
+                      const monthIndex = Number(monthNumber) - 1;
+                      const month = MONTHS[monthIndex] || paymentFormData.month;
+                      setPaymentFormData({
+                        ...paymentFormData,
+                        date,
+                        month,
+                        nextMonthAdvanceMonth: getNextMonth(month),
+                      });
+                    }}
                     className="w-full bg-stone-50 text-xs border border-stone-200 rounded-lg px-3 py-2 focus:outline-none focus:border-[#4a5d4e] focus:ring-1 focus:ring-[#4a5d4e]"
                   />
                 </div>
