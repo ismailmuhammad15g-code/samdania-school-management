@@ -604,6 +604,8 @@ function SalariesModuleContent({
     previousDue: '0',
     amount: '',
     nextMonthAdvance: '0',
+    bonus: '0',
+    fine: '0',
     paidBy: '',
     method: ''
   });
@@ -678,6 +680,8 @@ function SalariesModuleContent({
       previousDue: String(Math.max(0, balance.remaining)),
       amount: '',
       nextMonthAdvance: '0',
+      bonus: '0',
+      fine: '0',
       paidBy: '',
       method: ''
     });
@@ -700,7 +704,9 @@ function SalariesModuleContent({
     const remaining = balance.remaining;
     const editedPreviousDue = parseNumberWithBengaliSupport(disburseData.previousDue) || 0;
     const nextMonthAdvance = parseNumberWithBengaliSupport(disburseData.nextMonthAdvance) || 0;
-    const totalPayable = editedPreviousDue + selectedStaff.baseSalary + nextMonthAdvance;
+    const bonus = parseNumberWithBengaliSupport(disburseData.bonus) || 0;
+    const fine = parseNumberWithBengaliSupport(disburseData.fine) || 0;
+    const totalPayable = Math.max(0, editedPreviousDue + selectedStaff.baseSalary + bonus + nextMonthAdvance - fine);
     const sendAmount = disburseAmount > 0
       ? Math.min(disburseAmount, totalPayable)
       : totalPayable;
@@ -716,8 +722,8 @@ function SalariesModuleContent({
       year: disburseData.year,
       date: disburseData.date,
       amount: selectedStaff.baseSalary,
-      allowance: 0,
-      deduction: 0,
+      allowance: bonus,
+      deduction: fine,
       netPaid: sendAmount,
       paymentMode: disburseData.method,
       paidBy: disburseData.paidBy
@@ -733,6 +739,8 @@ function SalariesModuleContent({
           `শিক্ষক: ${selectedStaff.name}`,
           `মাস: ${BENGALI_MONTHS[monthIndex] || disburseData.month} ${disburseData.year.toLocaleString('bn-BD')}`,
           `মোট বেতন: ৳${selectedStaff.baseSalary.toLocaleString('bn-BD')}`,
+          `বোনাস: ৳${bonus.toLocaleString('bn-BD')}`,
+          `ফাইন: ৳${fine.toLocaleString('bn-BD')}`,
           `পরিশোধ: ৳${sendAmount.toLocaleString('bn-BD')}`,
           `বকেয়া: ৳${Math.max(0, totalPayable - sendAmount).toLocaleString('bn-BD')}`,
           `প্রদান মাধ্যম: ${disburseData.method}`,
@@ -759,6 +767,8 @@ function SalariesModuleContent({
       previousDue: '0',
       amount: '',
       nextMonthAdvance: '0',
+      bonus: '0',
+      fine: '0',
       paidBy: '',
       method: ''
     });
@@ -1618,7 +1628,9 @@ function SalariesModuleContent({
         const isFullyDisbursed = remaining <= 0;
         const editedPreviousDue = parseNumberWithBengaliSupport(disburseData.previousDue) || 0;
         const nextMonthAdvance = parseNumberWithBengaliSupport(disburseData.nextMonthAdvance) || 0;
-        const totalPayable = editedPreviousDue + selectedStaff.baseSalary + nextMonthAdvance;
+        const bonus = parseNumberWithBengaliSupport(disburseData.bonus) || 0;
+        const fine = parseNumberWithBengaliSupport(disburseData.fine) || 0;
+        const totalPayable = Math.max(0, editedPreviousDue + selectedStaff.baseSalary + bonus + nextMonthAdvance - fine);
         const selectedMonthIndex = MONTHS.indexOf(disburseData.month);
         const nextMonthIndex = selectedMonthIndex < 0 ? -1 : (selectedMonthIndex + 1) % 12;
         const nextMonthLabel = nextMonthIndex >= 0
@@ -1769,6 +1781,32 @@ function SalariesModuleContent({
                         value={disburseData.nextMonthAdvance}
                         onChange={(e) => setDisburseData({ ...disburseData, nextMonthAdvance: e.target.value })}
                         className="w-full border border-stone-200 rounded-lg pl-8 pr-3 py-2 text-sm font-bold font-mono focus:outline-none focus:border-[#4a5d4e]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-emerald-700 mb-1">Bonus (বোনাস)</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-emerald-400 font-mono">৳</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={disburseData.bonus}
+                        onChange={(e) => setDisburseData({ ...disburseData, bonus: e.target.value })}
+                        className="w-full border border-emerald-200 bg-emerald-50/40 rounded-lg pl-8 pr-3 py-2 text-sm font-bold font-mono focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-red-700 mb-1">Fine (ফাইন)</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-red-400 font-mono">৳</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={disburseData.fine}
+                        onChange={(e) => setDisburseData({ ...disburseData, fine: e.target.value })}
+                        className="w-full border border-red-200 bg-red-50/40 rounded-lg pl-8 pr-3 py-2 text-sm font-bold font-mono focus:outline-none focus:border-red-500"
                       />
                     </div>
                   </div>
