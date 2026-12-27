@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { getAdminEmail, changeAdminEmail, changeAdminPassword } from '../lib/auth';
-import { dbExportAll, dbImportAll, dbWipeAll } from '../lib/localDb';
+import { getAdminEmail, changeAdminEmail, changeAdminPassword, verifyAdminPassword } from '../lib/auth';
+import { dbExportAll, dbImportAll, dbWipeAll, dbGet, dbSet } from '../lib/localDb';
+import { sha256Hex } from '../lib/sha256';
 import PasswordConfirmModal from './PasswordConfirmModal';
 import { AttendancePolicy, AttendanceQRSet, AttendanceRecord } from '../types';
 import { Shield, Mail, Lock, Save, AlertCircle, CheckCircle, Eye, EyeOff, Database, Download, Upload, Plus, Trash2, GraduationCap, CreditCard, Users } from 'lucide-react';
@@ -43,6 +44,68 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
 
   const [newClassName, setNewClassName] = useState('');
   const [newPaymentMethod, setNewPaymentMethod] = useState('');
+
+  const SETTINGS_PASSWORD_HASH_KEY = 'samdani_settings_password_hash';
+  const SETTINGS_PASSWORD_SALT = 'SamdaniaSettingsGate2026';
+  const DANGER_UNLOCK_NAME_KEY = 'samdani_danger_unlock_name';
+  const [dangerUnlocked, setDangerUnlocked] = useState(false);
+  const [dangerPasswordModal, setDangerPasswordModal] = useState(false);
+  const [dangerUnlockMode, setDangerUnlockMode] = useState<'setup' | 'unlock'>('setup');
+
+  const verifySettingsPassword = async (password: string): Promise<boolean> => {
+    const storedHash = dbGet(SETTINGS_PASSWORD_HASH_KEY);
+    const settingsHash = typeof storedHash === 'string'
+      ? sha256Hex(password + SETTINGS_PASSWORD_SALT)
+      : '';
+    if (settingsHash && storedHash === settingsHash) return true;
+    return verifyAdminPassword(password);
+  };
+
+  const handleDangerCheckbox = (checked: boolean) => {
+    if (!checked) {
+      setDangerUnlocked(false);
+      return;
+    }
+    setDangerUnlockMode(dbGet(DANGER_UNLOCK_NAME_KEY) ? 'unlock' : 'setup');
+    setDangerPasswordModal(true);
+  };
+
+  const finishDangerPasswordCheck = () => {
+    const savedName = String(dbGet(DANGER_UNLOCK_NAME_KEY) || '').trim();
+    if (dangerUnlockMode === 'setup') {
+      const chosenName = window.prompt('Choose a secret name. This name is required before every danger-zone action.');
+      if (!chosenName?.trim()) {
+        alert('A secret name is required.');
+        return;
+      }
+      dbSet(DANGER_UNLOCK_NAME_KEY, chosenName.trim());
+      setDangerUnlocked(true);
+      return;
+    }
+
+    const enteredName = window.prompt('Enter the saved secret name to show danger-zone controls.');
+    if (enteredName !== savedName) {
+      alert('The secret name is incorrect.');
+      setDangerUnlocked(false);
+      return;
+    }
+    setDangerUnlocked(true);
+  };
+
+  const guardDangerAction = (actionLabel: string, action: () => void) => {
+    if (!dangerUnlocked) return;
+    const savedName = String(dbGet(DANGER_UNLOCK_NAME_KEY) || '').trim();
+    if (!savedName) {
+      alert('Unlock the danger zone first.');
+      return;
+    }
+    const enteredName = window.prompt(`Enter the saved secret name to ${actionLabel}.`);
+    if (enteredName !== savedName) {
+      alert('The secret name is incorrect. No action was performed.');
+      return;
+    }
+    action();
+  };
 
   // Current Admins management (password protected)
   const [newAdminName, setNewAdminName] = useState('');
@@ -558,8 +621,25 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
       </div>
       )}
 
-      {/* Targeted Data Reset — Danger Zone */}
       {!readOnly && (
+      <div className="bg-white rounded-xl border border-amber-200 shadow-sm p-4">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={dangerUnlocked}
+            onChange={(event) => handleDangerCheckbox(event.target.checked)}
+            className="h-4 w-4 accent-red-600"
+          />
+          <div>
+            <p className="text-sm font-bold text-stone-700">Show Danger Zone controls</p>
+            <p className="text-xs text-stone-500">Requires password verification and a saved secret name.</p>
+          </div>
+        </label>
+      </div>
+      )}
+
+      {/* Targeted Data Reset — Danger Zone */}
+      {!readOnly && dangerUnlocked && (
       <div className="bg-white rounded-xl border border-red-200 shadow-sm overflow-hidden">
         <div className="bg-red-50 px-5 py-3 border-b border-red-200 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-red-600" />
@@ -579,11 +659,13 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
             </div>
             <button
               onClick={() => {
-                if (window.confirm(
-                  'DELETE ALL FEE PAYMENT RECORDS?\n\nThis will permanently remove every fee receipt from the database on ALL devices.\n\nStudent records and balances are NOT affected.\n\nThis cannot be undone.'
-                )) {
-                  onClearFeePayments();
-                }
+                guardDangerAction('clear all fee payment records', () => {
+                  if (window.confirm(
+                    'DELETE ALL FEE PAYMENT RECORDS?\n\nThis will permanently remove every fee receipt from the database on ALL devices.\n\nStudent records and balances are NOT affected.\n\nThis cannot be undone.'
+                  )) {
+                    onClearFeePayments();
+                  }
+                });
               }}
               className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 ml-3"
             >
@@ -600,11 +682,13 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
             </div>
             <button
               onClick={() => {
-                if (window.confirm(
-                  'DELETE ALL LOAN RECORDS?\n\nThis will permanently remove every loan entry and repayment from the database on ALL devices.\n\nThis cannot be undone.'
-                )) {
-                  onClearLoanData();
-                }
+                guardDangerAction('clear all loan records', () => {
+                  if (window.confirm(
+                    'DELETE ALL LOAN RECORDS?\n\nThis will permanently remove every loan entry and repayment from the database on ALL devices.\n\nThis cannot be undone.'
+                  )) {
+                    onClearLoanData();
+                  }
+                });
               }}
               className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 ml-3"
             >
@@ -621,13 +705,15 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
             </div>
             <button
               onClick={() => {
-                if (window.confirm(
-                  'DELETE ALL ATTENDANCE RECORDS?\n\nThis will permanently remove every student class attendance and teacher attendance log from the database on ALL devices.\n\nThis cannot be undone.'
-                )) {
-                  void onClearAttendance().catch((error) => {
-                    alert(error instanceof Error ? error.message : 'Attendance could not be cleared.');
-                  });
-                }
+                guardDangerAction('clear all attendance records', () => {
+                  if (window.confirm(
+                    'DELETE ALL ATTENDANCE RECORDS?\n\nThis will permanently remove every student class attendance and teacher attendance log from the database on ALL devices.\n\nThis cannot be undone.'
+                  )) {
+                    void onClearAttendance().catch((error) => {
+                      alert(error instanceof Error ? error.message : 'Attendance could not be cleared.');
+                    });
+                  }
+                });
               }}
               className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 shrink-0 ml-3"
             >
@@ -670,18 +756,34 @@ export default function SettingsPage({ academicClasses, onUpdateAcademicClasses,
             </button>
           </div>
 
+          {!readOnly && dangerUnlocked && (
           <div className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200">
             <div>
               <p className="text-sm font-semibold text-red-700">Wipe All Data</p>
               <p className="text-xs text-red-500">Permanently delete every record — resets the app to zero</p>
             </div>
-            <button onClick={handleWipeAll} disabled={readOnly} className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+            <button
+              onClick={() => guardDangerAction('wipe all application data', handleWipeAll)}
+              disabled={readOnly}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1.5 rounded transition-all cursor-pointer active:scale-95 flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <Trash2 className="h-3.5 w-3.5" />
               Wipe
             </button>
           </div>
+          )}
         </div>
       </div>
+
+      {dangerPasswordModal && (
+        <PasswordConfirmModal
+          isOpen={true}
+          onClose={() => setDangerPasswordModal(false)}
+          onConfirm={finishDangerPasswordCheck}
+          actionLabel={dangerUnlockMode === 'setup' ? 'Set up danger-zone protection' : 'Unlock danger-zone controls'}
+          verifyPassword={verifySettingsPassword}
+        />
+      )}
 
       {adminGuard && (
         <PasswordConfirmModal

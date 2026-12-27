@@ -7,9 +7,10 @@ interface PasswordConfirmModalProps {
   onClose: () => void;
   onConfirm: () => void;
   actionLabel: string;
+  verifyPassword?: (password: string) => Promise<boolean>;
 }
 
-export default function PasswordConfirmModal({ isOpen, onClose, onConfirm, actionLabel }: PasswordConfirmModalProps) {
+export default function PasswordConfirmModal({ isOpen, onClose, onConfirm, actionLabel, verifyPassword }: PasswordConfirmModalProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +46,9 @@ export default function PasswordConfirmModal({ isOpen, onClose, onConfirm, actio
     setError('');
 
     try {
-      const ok = await verifyAdminPassword(password);
+      const ok = verifyPassword
+        ? await verifyPassword(password)
+        : await verifyAdminPassword(password);
       if (!ok) {
         setError('Incorrect password. Try again.');
         setLoading(false);
