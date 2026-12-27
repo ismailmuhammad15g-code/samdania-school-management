@@ -59,6 +59,22 @@ test('reports an unreachable Supabase as 503 rather than a login failure', async
   assert.match((await res.json() as { message: string }).message, /Nothing was sent/);
 });
 
+test('retries a transient Supabase Auth failure and then sends', async () => {
+  let supabaseAttempts = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    calls.push({ url, init: {} });
+    if (url.startsWith(SUPABASE) && ++supabaseAttempts === 1) {
+      throw new TypeError('fetch failed');
+    }
+    return url.startsWith(SUPABASE) ? adminUser() : providerReply();
+  }) as typeof fetch;
+
+  const res = await handleSmsRequest(post({ recipients: ['01712345678'], message: 'hi' }));
+  assert.equal(res.status, 200);
+  assert.equal(supabaseAttempts, 2);
+});
+
 test('rejects an expired session and an account without the admin claim', async () => {
   supabaseReply = () => jsonResponse({ msg: 'invalid JWT' }, 401);
   assert.equal((await handleSmsRequest(post({ recipients: ['01712345678'], message: 'hi' }))).status, 401);

@@ -12,7 +12,8 @@ const SMS_API = 'https://api.sms.net.bd';
 const MAX_RECIPIENTS = 1000;
 const MAX_MESSAGE_LENGTH = 1000;
 const PROVIDER_TIMEOUT_MS = 20_000;
-const AUTH_TIMEOUT_MS = 8_000;
+const AUTH_TIMEOUT_MS = 10_000;
+const AUTH_ATTEMPTS = 2;
 
 type ProviderResponse = {
   error?: number | string;
@@ -105,15 +106,24 @@ async function rejectUnlessAdmin(request: Request): Promise<Response | null> {
     return json({ message: 'The SMS server has no Supabase settings. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (or SUPABASE_URL / SUPABASE_ANON_KEY) on the server.' }, 503);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${supabase.url}/auth/v1/user`, {
-      headers: { apikey: supabase.anonKey, Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
-    });
-  } catch (error) {
-    console.error('SMS: Supabase Auth could not be reached.', error);
+  let response: Response | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 1; attempt <= AUTH_ATTEMPTS && !response; attempt++) {
+    try {
+      response = await fetch(`${supabase.url}/auth/v1/user`, {
+        headers: { apikey: supabase.anonKey, Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+      });
+    } catch (error) {
+      lastError = error;
+      if (attempt < AUTH_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+  }
+  if (!response) {
+    console.error('SMS: Supabase Auth could not be reached after retrying.', lastError);
     return json({ message: 'The server could not verify your login because Supabase Auth did not respond. Nothing was sent; try again in a moment.' }, 503);
   }
   if (!response.ok) {
