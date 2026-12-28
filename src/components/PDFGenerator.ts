@@ -391,8 +391,8 @@ export const generateFeeReceiptPDF = async (
       key: 'examFee',
     },
     { num: '০৪', label: 'গাড়ি ভাড়া', val: payment.transport, minus: false, key: 'transport' },
-    { num: '০৫', label: 'বিদ্যুৎ বিল', val: payment.electricity, minus: false, key: 'electricity' },
-    { num: '০৬', label: 'পানি বিল', val: payment.water, minus: false, key: 'water' },
+    { num: '০৫', label: 'বিদ্যুৎ বিল (বছরে ১বার)', val: payment.electricity, minus: false, key: 'electricity' },
+    { num: '০৬', label: 'পানি বিল (বছরে ১বার)', val: payment.water, minus: false, key: 'water' },
     { num: '০৭', label: 'মওকুফ', val: payment.waiver, minus: true, key: 'waiver' },
     { num: '০৮', label: 'অগ্রিম', val: payment.advancePaid, minus: true, key: 'advancePaid' },
     {
