@@ -112,5 +112,26 @@ export default defineConfig(({ mode }) => {
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            const normalizedId = id.replace(/\\/g, '/');
+            if (!normalizedId.includes('/node_modules/')) return;
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(normalizedId)) return 'vendor-react';
+            if (normalizedId.includes('/node_modules/lucide-react/')) return 'vendor-icons';
+            if (normalizedId.includes('/node_modules/@supabase/')) return 'vendor-supabase';
+            if (normalizedId.includes('/node_modules/jspdf-autotable/')) return 'vendor-jspdf-table';
+            if (normalizedId.includes('/node_modules/jspdf/')) return 'vendor-jspdf';
+            if (normalizedId.includes('/node_modules/html2canvas/')) return 'vendor-html2canvas';
+            if (/\/node_modules\/(canvg|dompurify)\//.test(normalizedId)) return 'vendor-pdf-utils';
+            if (normalizedId.includes('/node_modules/@google/genai/')) return 'vendor-ai';
+            if (normalizedId.includes('/node_modules/motion/')) return 'vendor-motion';
+            if (normalizedId.includes('/node_modules/qrcode/')) return 'vendor-qr';
+            if (normalizedId.includes('/node_modules/sql.js/')) return 'vendor-database';
+          },
+        },
+      },
+    },
   };
 });

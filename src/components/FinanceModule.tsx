@@ -180,8 +180,8 @@ export default function FinanceModule({
     return matchesSearch && matchesType && matchesFund && matchesCategory;
   });
 
-  const downloadPDFReport = () => {
-    generateFinanceReportPDF(filteredTransactions, fundBalances);
+  const downloadPDFReport = async () => {
+    await generateFinanceReportPDF(filteredTransactions, fundBalances);
   };
 
   const isFeeCollectionTransaction = (tx: LedgerTransaction) =>

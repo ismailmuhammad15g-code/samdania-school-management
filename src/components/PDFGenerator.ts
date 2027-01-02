@@ -2,10 +2,21 @@ import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { LedgerTransaction, FeePayment, FeeDigitInputs, StudentAttendanceRecord, LoanRecord, LoanPayment, Student } from '../types';
-import { BENGALI_FONT_BASE64 } from './BengaliFont';
 import { numberToBengaliWords, formatTakaBengali } from '../lib/bengaliNumbers';
 import logoUrl from '../assets/images/logo2.png';
 import certSvgUrl from '../assets/images/Certificate Of samdania-madrasah.svg';
+
+const loadBengaliFontBase64 = async (): Promise<string> => {
+  const response = await fetch('/fonts/SolaimanLipi.ttf');
+  if (!response.ok) throw new Error('The Bengali PDF font could not be loaded.');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+};
 
 // Institution name shown in the receipt header — differs per school/section
 const SCHOOL_HEADERS: Record<'fees' | 'hifz', string> = {
@@ -167,7 +178,7 @@ const printHtmlDirect = async (bodyHtml: string, opts: FastPrintOptions): Promis
 <style>
   @font-face {
     font-family: 'SolaimanLipi';
-    src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+    src: url('/fonts/SolaimanLipi.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
     unicode-range: U+0980-09FF;
@@ -769,7 +780,7 @@ export const generateFeeReceiptPDF = async (
   styleTag.textContent = `
     @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal;
       font-style: normal;
     }
@@ -1021,7 +1032,7 @@ export const generateLoanReceiptPDF = async (
   styleTag.textContent = `
     @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal;
       font-style: normal;
     }
@@ -1084,13 +1095,14 @@ export const generateLoanReceiptPDF = async (
 };
 
 // ── Finance Report (jsPDF native) ────────────────────────────────────────────
-export const generateFinanceReportPDF = (
+export const generateFinanceReportPDF = async (
   transactions: LedgerTransaction[],
   fundBalances: { General: number; Zakat: number; Lillah: number }
 ) => {
   const doc = new jsPDF();
+  const fontBase64 = await loadBengaliFontBase64();
   const registerBengaliFont = (doc: jsPDF) => {
-    doc.addFileToVFS('SolaimanLipi.ttf', BENGALI_FONT_BASE64);
+    doc.addFileToVFS('SolaimanLipi.ttf', fontBase64);
     doc.addFont('SolaimanLipi.ttf', 'SolaimanLipi', 'normal');
     doc.addFont('SolaimanLipi.ttf', 'SolaimanLipi', 'bold');
   };
@@ -1348,7 +1360,7 @@ export const generateAttendanceInvoicePDF = async (
   styleTag.textContent = `
     @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal;
       font-style: normal;
     }
@@ -1589,7 +1601,7 @@ export const generateClosingReportPDF = async (
   styleTag.textContent = `
     @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal;
       font-style: normal;
     }
@@ -1699,7 +1711,7 @@ export const generateCertificatePDF = async (
   <style>
    @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal; font-style: normal;
     }
     html, body { margin: 0; padding: 0; background: #ffffff; }
@@ -1779,7 +1791,7 @@ export const generateCertificatePDF = async (
   styleTag.textContent = `
     @font-face {
       font-family: 'SolaimanLipi';
-      src: url('data:font/truetype;base64,${BENGALI_FONT_BASE64}') format('truetype');
+      src: url('/fonts/SolaimanLipi.ttf') format('truetype');
       font-weight: normal; font-style: normal;
     }
   `;

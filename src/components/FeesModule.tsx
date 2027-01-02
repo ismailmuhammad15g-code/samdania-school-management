@@ -90,6 +90,7 @@ interface FeesModuleProps {
   admins: string[];
   onAddStudent: (student: Omit<Student, 'id'>) => void;
   onEditStudent: (student: Student) => void;
+  onEditStudentRolls: (rolls: { id: string; roll: string }[]) => void;
   onDeleteStudent: (id: string) => void;
   onCollectPayment: (payment: Omit<FeePayment, 'id' | 'receiptNo' | 'invoiceNo' | 'recordedBy'>) => void;
   isCollectOpen: boolean;
@@ -111,6 +112,7 @@ export default function FeesModule({
   admins,
   onAddStudent,
   onEditStudent,
+  onEditStudentRolls,
   onDeleteStudent,
   onCollectPayment,
   isCollectOpen,
@@ -279,6 +281,71 @@ export default function FeesModule({
     storageKey: 'samdani_students',
     fallbackStudents: students,
   });
+  const [rollEditStudents, setRollEditStudents] = useState<Student[] | null>(null);
+  const [rollDrafts, setRollDrafts] = useState<Record<string, string>>({});
+  const [rollUpdateMessage, setRollUpdateMessage] = useState('');
+  const directoryStudents = rollEditStudents ?? filteredStudents;
+
+  const toggleRollEditing = (enabled: boolean) => {
+    setRollUpdateMessage('');
+    if (enabled) {
+      setRollEditStudents(filteredStudents);
+      setRollDrafts(filteredStudents.reduce<Record<string, string>>((drafts, student) => {
+        drafts[student.id] = student.roll;
+        return drafts;
+      }, {}));
+    } else {
+      setRollEditStudents(null);
+      setRollDrafts({});
+    }
+  };
+
+  const handleUpdateRolls = () => {
+    if (!rollEditStudents) return;
+    const originalRollById = new Map(rollEditStudents.map((student) => [student.id, student.roll]));
+    const editedRolls = rollEditStudents
+      .map((student) => ({ id: student.id, roll: (rollDrafts[student.id] ?? '').trim() }))
+      .filter(({ id, roll }) => roll !== originalRollById.get(id));
+
+    if (editedRolls.some(({ roll }) => !roll)) {
+      setRollUpdateMessage('রোল খালি রাখা যাবে না।');
+      return;
+    }
+    if (editedRolls.length === 0) {
+      setRollUpdateMessage('কোনো রোল পরিবর্তন করা হয়নি।');
+      return;
+    }
+
+    const proposedRollById = new Map(editedRolls.map(({ id, roll }) => [id, roll]));
+    const rosterById = new Map(students.map((student) => [student.id, student]));
+    rollEditStudents.forEach((student) => rosterById.set(student.id, student));
+    const roster = [...rosterById.values()];
+    const duplicate = editedRolls.find(({ id, roll }) => {
+      const student = rosterById.get(id);
+      if (!student) return false;
+      const normalizedRoll = normalizeForComparison(roll);
+      return roster.some((other) =>
+        other.id !== id &&
+        isClassMatch(other.class, student.class) &&
+        normalizeForComparison(proposedRollById.get(other.id) ?? other.roll) === normalizedRoll
+      );
+    });
+    if (duplicate) {
+      const student = rosterById.get(duplicate.id);
+      setRollUpdateMessage(`রোল "${duplicate.roll}" ${student?.class || ''} শ্রেণিতে আগে থেকেই আছে।`);
+      return;
+    }
+
+    setGuardAction({
+      label: `Update rolls for ${editedRolls.length} students`,
+      onConfirm: () => {
+        onEditStudentRolls(editedRolls);
+        setRollEditStudents(null);
+        setRollDrafts({});
+        setRollUpdateMessage(`${editedRolls.length} জন শিক্ষার্থীর রোল আপডেট হয়েছে।`);
+      },
+    });
+  };
 
     const [isModalOpen, setIsModalOpen] = useState(false);
   const [deadlineDate, setDeadlineDate] = useState('');
@@ -1137,6 +1204,7 @@ export default function FeesModule({
                 placeholder="Search by Name, Roll, ID, or Phone — live from cloud..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                disabled={rollEditStudents !== null}
                 className="w-full bg-white text-xs border border-stone-200 rounded-lg pl-9 pr-9 py-2 focus:outline-none focus:border-[#4a5d4e] focus:ring-1 focus:ring-[#4a5d4e]"
               />
               {searchLoading ? (
@@ -1145,6 +1213,7 @@ export default function FeesModule({
                 <button
                   type="button"
                   onClick={() => setSearchTerm('')}
+                  disabled={rollEditStudents !== null}
                   className="absolute right-3 top-2 text-[10px] font-bold text-stone-400 hover:text-[#4a5d4e] cursor-pointer"
                 >
                   Clear
@@ -1157,6 +1226,7 @@ export default function FeesModule({
               <select
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
+                disabled={rollEditStudents !== null}
                 className="bg-white text-xs border border-stone-200 rounded px-2.5 py-1.5 focus:outline-none focus:border-[#4a5d4e]"
               >
                 <option value="All">All Classes</option>
@@ -1165,13 +1235,26 @@ export default function FeesModule({
               <button
                 type="button"
                 onClick={refreshSearch}
+                disabled={rollEditStudents !== null}
                 title="Refresh from cloud"
                 className="p-1.5 rounded-lg border border-stone-200 bg-white text-stone-500 hover:text-[#4a5d4e] hover:border-[#4a5d4e] cursor-pointer"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${searchLoading ? 'animate-spin' : ''}`} />
               </button>
+              {rollEditStudents !== null && !readOnly && (
+                <button
+                  type="button"
+                  onClick={handleUpdateRolls}
+                  className="rounded-lg bg-[#4a5d4e] px-3 py-2 text-xs font-bold text-white transition-all hover:bg-[#3d4d41]"
+                >
+                  Update Roll
+                </button>
+              )}
             </div>
           </div>
+          {rollUpdateMessage && (
+            <p className="text-xs font-semibold text-[#4a5d4e]" role="status">{rollUpdateMessage}</p>
+          )}
 
           {/* Directory Grid/Table — key forces remount so results always paint immediately */}
           <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
@@ -1182,7 +1265,20 @@ export default function FeesModule({
                     <th className="py-3 px-4">Student ID</th>
                     <th className="py-3 px-4">Name</th>
                     <th className="py-3 px-4">Class</th>
-                    <th className="py-3 px-4 text-center">Roll</th>
+                    <th className="py-3 px-4 text-center">
+                      <label className="inline-flex items-center justify-center gap-1.5">
+                        {!readOnly && (
+                          <input
+                            type="checkbox"
+                            checked={rollEditStudents !== null}
+                            onChange={(event) => toggleRollEditing(event.target.checked)}
+                            aria-label="Edit all displayed student rolls"
+                            className="h-3.5 w-3.5 accent-[#d9c5b2]"
+                          />
+                        )}
+                        Roll
+                      </label>
+                    </th>
                     <th className="py-3 px-4">Monthly Fee</th>
                     <th className="py-3 px-4">Previous Due</th>
                     <th className="py-3 px-4">Transport</th>
@@ -1210,7 +1306,7 @@ export default function FeesModule({
                         <td className="py-3 px-4"><div className="h-6 w-20 bg-stone-200 rounded mx-auto" /></td>
                       </tr>
                     ))
-                  ) : filteredStudents.length === 0 ? (
+                  ) : directoryStudents.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="py-12 text-center text-stone-500 italic">
                         {searchTerm.trim() || classFilter !== 'All'
@@ -1219,7 +1315,7 @@ export default function FeesModule({
                       </td>
                     </tr>
                   ) : (
-                    filteredStudents.map((s, idx) => {
+                    directoryStudents.map((s, idx) => {
                       const totalPayable =
                         (feeNum(s.previousDue) + feeNum(s.currentMonthFee) + feeNum(s.examFee) + feeNum(s.transport) + feeNum(s.electricity) + feeNum(s.water)) -
                         feeNum(s.waiver) - feeNum(s.advancePaid);
@@ -1240,7 +1336,23 @@ export default function FeesModule({
                               {s.class}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-center font-bold font-mono">{s.roll}</td>
+                          <td className="py-3 px-4 text-center font-bold font-mono">
+                            {rollEditStudents !== null ? (
+                              <input
+                                type="text"
+                                value={rollDrafts[s.id] ?? ''}
+                                onChange={(event) => {
+                                  setRollDrafts((current) => ({
+                                    ...current,
+                                    [s.id]: event.target.value,
+                                  }));
+                                  setRollUpdateMessage('');
+                                }}
+                                aria-label={`Roll for ${s.name}`}
+                                className="w-20 rounded border border-stone-300 bg-white px-2 py-1 text-center font-mono focus:border-[#4a5d4e] focus:outline-none focus:ring-1 focus:ring-[#4a5d4e]"
+                              />
+                            ) : s.roll}
+                          </td>
                           <td className="py-3 px-4 whitespace-nowrap font-mono font-bold text-stone-700">৳ {feeNum(s.currentMonthFee).toFixed(2)}</td>
                           <td className="py-3 px-4 whitespace-nowrap font-mono font-bold text-[#b27d6d]">
                             {feeNum(s.previousDue) > 0 ? `৳ ${feeNum(s.previousDue).toFixed(2)}` : ''}
@@ -1305,7 +1417,7 @@ export default function FeesModule({
               <span>
                 {searchLoading
                   ? 'Fetching live results from cloud…'
-                  : `Showing ${filteredStudents.length} of ${searchTotalCount} students.`}
+                  : `Showing ${directoryStudents.length} of ${searchTotalCount} students.`}
               </span>
               <span className="flex items-center gap-1">
                 {searchLoading && <Loader2 className="h-3 w-3 animate-spin" />}

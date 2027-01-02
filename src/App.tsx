@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { Eye } from 'lucide-react';
 import {
   LedgerTransaction, 
@@ -40,39 +40,37 @@ import LoginPage from './components/LoginPage';
 import AdminRoleSelect from './components/AdminRoleSelect';
 import ViewerGate from './components/ViewerGate';
 import Navbar from './components/Navbar';
-import Dashboard from './components/Dashboard';
-import FinanceModule from './components/FinanceModule';
-import FeesModule from './components/FeesModule';
-import SalariesModule from './components/SalariesModule';
-import ResultsModule from './components/ResultsModule';
-import LoansModule from './components/LoansModule';
-import SettingsPage from './components/SettingsPage';
 import SettingsGate from './components/SettingsGate';
-import ClosingModule from './components/ClosingModule';
-import HifzModule from './components/HifzModule';
-import StudentSummaryModule from './components/StudentSummaryModule';
 import Onboarding from './components/Onboarding';
 import TeacherAuth from './components/TeacherAuth';
 import StaffAuth from './components/StaffAuth';
-import StaffDashboard from './components/StaffDashboard';
-import TeacherDashboard from './components/TeacherDashboard';
-import TeacherSettings from './components/TeacherSettings';
 import TeacherProfileCompletion from './components/TeacherProfileCompletion';
-import AttendanceSection from './components/AttendanceSection';
-import QrGenerateSection from './components/QrGenerateSection';
-import AttendanceReportTab from './components/AttendanceReportTab';
-import PendingOperations from './components/PendingOperations';
-import AssistantModule from './components/AssistantModule';
-import MainMadrasahPage from './components/MainMadrasahPage';
-import AppManagementPage from './components/AppManagementPage';
-import MissingFilloutsPage from './components/MissingFilloutsPage';
-import StudentPromotionModule from './components/StudentPromotionModule';
-import AppDownloadQrPage from './components/AppDownloadQrPage';
-import StudentQrAttendancePage from './components/StudentQrAttendancePage';
 import OfficeAttendanceGate from './components/OfficeAttendanceGate';
 import { tabToPath, pathToTab, type AppTab } from './lib/routes';
 import type { AgentActions } from './lib/aiTools';
 import { isStudentActive } from './lib/studentEnrollment';
+
+const Dashboard = lazy(() => import('./components/Dashboard'));
+const FinanceModule = lazy(() => import('./components/FinanceModule'));
+const FeesModule = lazy(() => import('./components/FeesModule'));
+const SalariesModule = lazy(() => import('./components/SalariesModule'));
+const ResultsModule = lazy(() => import('./components/ResultsModule'));
+const LoansModule = lazy(() => import('./components/LoansModule'));
+const SettingsPage = lazy(() => import('./components/SettingsPage'));
+const ClosingModule = lazy(() => import('./components/ClosingModule'));
+const HifzModule = lazy(() => import('./components/HifzModule'));
+const StudentSummaryModule = lazy(() => import('./components/StudentSummaryModule'));
+const StaffDashboard = lazy(() => import('./components/StaffDashboard'));
+const TeacherDashboard = lazy(() => import('./components/TeacherDashboard'));
+const TeacherSettings = lazy(() => import('./components/TeacherSettings'));
+const PendingOperations = lazy(() => import('./components/PendingOperations'));
+const AssistantModule = lazy(() => import('./components/AssistantModule'));
+const MainMadrasahPage = lazy(() => import('./components/MainMadrasahPage'));
+const AppManagementPage = lazy(() => import('./components/AppManagementPage'));
+const MissingFilloutsPage = lazy(() => import('./components/MissingFilloutsPage'));
+const StudentPromotionModule = lazy(() => import('./components/StudentPromotionModule'));
+const AppDownloadQrPage = lazy(() => import('./components/AppDownloadQrPage'));
+const StudentQrAttendancePage = lazy(() => import('./components/StudentQrAttendancePage'));
 
 function accountIsNonTeachingStaff(account: TeacherAccount): boolean {
   const roleDescription = `${account.role || ''} ${account.designation || ''}`.toLowerCase();
@@ -840,8 +838,15 @@ function SchoolApp() {
   };
 
   const handleEditStudent = async (editedStudent: Student) => {
-    const updatedStudents = students.map((s) => (s.id === editedStudent.id ? editedStudent : s));
-    setStudents(updatedStudents);
+    setStudents((current) => current.map((student) => student.id === editedStudent.id ? editedStudent : student));
+  };
+
+  const handleEditStudentRolls = (rolls: { id: string; roll: string }[]) => {
+    const rollsById = new Map(rolls.map(({ id, roll }) => [id, roll]));
+    setStudents((current) => current.map((student) => {
+      const roll = rollsById.get(student.id);
+      return roll === undefined ? student : { ...student, roll };
+    }));
   };
 
   const handleDeleteStudent = async (id: string) => {
@@ -2346,6 +2351,7 @@ function SchoolApp() {
             studentAttendanceRecords={studentAttendanceRecords}
             onAddStudent={handleAddStudent}
             onEditStudent={handleEditStudent}
+            onEditStudentRolls={handleEditStudentRolls}
             onDeleteStudent={handleDeleteStudent}
             onCollectPayment={handleCollectPayment}
             onEditPayment={handleEditPayment}
@@ -2595,7 +2601,9 @@ export default function App() {
   return (
     <>
       <DatabaseStatusBanner />
-      <SchoolApp />
+      <Suspense fallback={<div className="p-6 text-center">লোড হচ্ছে...</div>}>
+        <SchoolApp />
+      </Suspense>
     </>
   );
 }
